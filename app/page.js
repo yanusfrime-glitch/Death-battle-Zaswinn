@@ -164,6 +164,89 @@ function Stats({ label, f }) {
   );
 }
 
+const panggilRoom = async (body) => {
+  const res = await fetch("/api/room", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await res.json().catch(() => ({ error: "Server error. Coba lagi." }));
+  if (!res.ok) throw new Error(d.error);
+  return d;
+};
+
+function Online({ pick, setPick, onHasil }) {
+  const [nama, setNama] = useState("");
+  const [kode, setKode] = useState(() => new URLSearchParams(location.search).get("room") ?? "");
+  const [room, setRoom] = useState(null);
+  const [pesan, setPesan] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+
+  const masuk = async (aksi) => {
+    if (!pick.name) return setPesan("Pilih karakter dulu!");
+    setSibuk(true); setPesan("");
+    try { setRoom(await panggilRoom({ aksi, kode, nama, pick })); }
+    catch (e) { setPesan(e.message); }
+    setSibuk(false);
+  };
+
+  useEffect(() => {
+    if (!room) return;
+    let hidup = true, t, mulai = false, n = 0;
+    const cek = async () => {
+      try {
+        const d = await panggilRoom({ aksi: "lihat", ...room });
+        if (!hidup) return;
+        if (d.hasil) { history.replaceState(null, "", "/"); return onHasil(d.hasil); }
+        if (d.salah) { setRoom(null); return setPesan(d.salah); }
+        setPesan(d.lawan ? `Lawan: ${d.lawan}. AI lagi jadi wasit...` : "Nunggu lawan...");
+        if (d.lawan && room.host && !mulai) { mulai = true; panggilRoom({ aksi: "mulai", ...room }).catch(() => {}); }
+      } catch (e) { if (hidup) setPesan(e.message); }
+      if (hidup && ++n < 160) t = setTimeout(cek, 2500);
+      else if (hidup) { setRoom(null); setPesan("Kelamaan nunggu. Coba lagi."); }
+    };
+    cek();
+    return () => { hidup = false; clearTimeout(t); };
+  }, [room]);
+
+  const ajak = async () => {
+    const url = `${location.origin}/?room=${room.kode}`;
+    try {
+      if (navigator.share) await navigator.share({ title: "Death Battle", text: "Lawan gw!", url });
+      else { await navigator.clipboard.writeText(url); setPesan("Link disalin!"); }
+    } catch {}
+  };
+
+  if (room)
+    return (
+      <section className="panel raster space-y-3 p-5 text-center" aria-live="polite">
+        <Face name={pick.name} className="mx-auto size-32 border-4 border-black" />
+        <p className="judul text-4xl">ROOM {room.kode}</p>
+        <p className="balon">{pesan || "Menyambung..."}</p>
+        {room.host && <button className="tombol merah w-full" onClick={ajak}><Icon n="swords" />Ajak teman</button>}
+        <button className="tombol w-full" onClick={() => { setRoom(null); setPesan(""); }}>Batal</button>
+      </section>
+    );
+
+  return (
+    <section className="panel space-y-3 p-3">
+      <h2 className="judul text-3xl">Lawan Online</h2>
+      <input className="isian" placeholder="Nama kamu" maxLength={20} value={nama} onChange={(e) => setNama(e.target.value)} />
+      <div className="grid grid-cols-4 gap-2">
+        {ROSTER.map((n) => (
+          <button type="button" key={n} onClick={() => setPick({ name: n, version: "" })} className={"tekan border-[3px] text-[11px] font-bold " + (pick.name === n ? "border-merah" : "border-black")}>
+            <Face name={n} className="aspect-square w-full" />
+            <span className="block truncate">{n}</span>
+          </button>
+        ))}
+      </div>
+      <button className="tombol merah w-full" disabled={sibuk} onClick={() => masuk("cari")}><Icon n="swords" />Cari lawan acak</button>
+      <button className="tombol w-full" disabled={sibuk} onClick={() => masuk("buat")}><Icon n="home" />Buat room</button>
+      <div className="flex gap-2">
+        <input className="isian uppercase" placeholder="Kode room" maxLength={6} value={kode} onChange={(e) => setKode(e.target.value)} />
+        <button className="tombol" disabled={sibuk} onClick={() => masuk("gabung")}>Gabung</button>
+      </div>
+      {pesan && <p role="alert" className="balon text-merah">{pesan}</p>}
+    </section>
+  );
+}
+
 function Arena() {
   const [pemain, setPemain] = useState({ p1: empty, p2: empty });
   const [aktif, setAktif] = useState("p1");
@@ -204,6 +287,10 @@ function Arena() {
     }
   }
 
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("room")) setTab("online");
+  }, []);
+
   let isi;
   if (loading)
     isi = (
@@ -216,8 +303,8 @@ function Arena() {
     );
   else if (tab === "turnamen")
     isi = <section className="panel raster p-6 text-center"><h2 className="judul text-4xl">Mode Turnamen</h2><p className="balon mt-4">Segera hadir! TUNGGU YA!</p></section>;
-  else if (tab === "info")
-    isi = <section className="panel p-5"><h2 className="judul text-3xl">Cara main</h2><p>Pencet panel Player, pilih karakter dari roster, lalu pencet DB!. Jatahnya 5 pertarungan tiap 5 jam. Hasil dibuat AI, jadi bisa keliru.</p></section>;
+  else if (tab === "online")
+    isi = <Online pick={p1} setPick={(v) => ubah("p1", v)} onHasil={(d) => { setResult(d); setTab("arena"); document.querySelector("main")?.scrollTo(0, 0); }} />;
   else if (result) {
     const win = result[result.winner];
     isi = (
@@ -294,7 +381,7 @@ function Arena() {
       </main>
       <nav className="shrink-0 border-t-4 border-black bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto grid max-w-md grid-cols-4 gap-2 p-2">
-          {[["arena", "home", "Arena"], ["db", "swords", "DB!"], ["turnamen", "piala", "Turnamen"], ["info", "info", "Info"]].map(([k, ikon, teks]) => (
+          {[["arena", "home", "Arena"], ["db", "swords", "DB!"], ["turnamen", "piala", "Turnamen"], ["online", "bot", "Online"]].map(([k, ikon, teks]) => (
             <button type="button" key={k} disabled={loading} onClick={() => (k === "db" ? fight() : setTab(k))}
               className={"tombol !flex-col !gap-0 !px-0 !py-1 !text-sm " + (k === "db" || tab === k ? "merah" : "")}><Icon n={ikon} />{teks}</button>
           ))}

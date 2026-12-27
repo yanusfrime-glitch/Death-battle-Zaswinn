@@ -53,7 +53,7 @@ Skor 0-100 bersifat relatif antara kedua petarung.`;
       config: cari ? { tools: [{ googleSearch: {} }] } : {},
     });
     let res, tanpaCari = false;
-    try { res = await panggil(true); }
+    try { res = await panggil(!b.tanpaCari); }
     catch (x) { if (x.status !== 429) throw x; res = await panggil(false); tanpaCari = true; }
     const text = res.text ?? "";
     const data = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1).replace(/[\u0000-\u001F]+/g, " "));
