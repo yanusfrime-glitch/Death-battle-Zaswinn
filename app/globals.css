@@ -5,7 +5,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 html { background: #f4f1ea; color-scheme: light; scroll-behavior: smooth; }
 body { min-height: 100dvh; color: #111; font-family: var(--f-body); -webkit-tap-highlight-color: transparent; }
 body::before { content: ""; position: fixed; inset: -20vh 0; z-index: -1; background: radial-gradient(#0003 1px, transparent 1.6px) 0 0 / 8px 8px, #f4f1ea; }
-.panel { background: #fff; border: 3px solid #111; box-shadow: 5px 5px 0 #111; }
+.panel { background: #fff; border: 3px solid #111; box-shadow: 3px 3px 0 #111; }
 .dipilih { box-shadow: 5px 5px 0 #e8192c; }
 .raster { background-image: repeating-linear-gradient(45deg, #0000 0 5px, #0001 5px 6px), repeating-linear-gradient(-45deg, #0000 0 5px, #0001 5px 6px); }
 .judul, .vs, .label, .sfx { font-family: var(--f-display); letter-spacing: .04em; }
@@ -28,3 +28,4 @@ body::before { content: ""; position: fixed; inset: -20vh 0; z-index: -1; backgr
 @keyframes r { from { transform: translateX(60%); opacity: 0 } }
 @keyframes p { to { scale: 1.07; rotate: -2deg } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.geser { transition: transform .4s cubic-bezier(.3,1.4,.5,1); }

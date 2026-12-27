@@ -241,15 +241,15 @@ const panggilRoom = async (body) => {
 function Roster({ aktif, onPilih }) {
   const [kat, setKat] = useState("Anime");
   const [cari, setCari] = useState("");
-  const [batas, setBatas] = useState(12);
+  const [batas, setBatas] = useState(8);
   const q = cari.trim().toLowerCase();
   const daftar = q ? ROSTER.filter((n) => n.toLowerCase().includes(q)) : KATEGORI[kat];
   return (
     <div className="space-y-2">
-      <input className="isian" type="search" aria-label="Cari karakter" placeholder={`Cari dari ${ROSTER.length} karakter...`} value={cari} onChange={(e) => { setCari(e.target.value); setBatas(12); }} />
+      <input className="isian" type="search" aria-label="Cari karakter" placeholder={`Cari dari ${ROSTER.length} karakter...`} value={cari} onChange={(e) => { setCari(e.target.value); setBatas(8); }} />
       <div className="flex gap-2 overflow-x-auto pb-2">
         {Object.keys(KATEGORI).map((k) => (
-          <button type="button" key={k} aria-pressed={!q && kat === k} onClick={() => { setKat(k); setCari(""); setBatas(12); }} className={"tombol shrink-0 !py-1 !text-base " + (!q && kat === k ? "merah" : "")}>{k}</button>
+          <button type="button" key={k} aria-pressed={!q && kat === k} onClick={() => { setKat(k); setCari(""); setBatas(8); }} className={"tombol shrink-0 !py-1 !text-base " + (!q && kat === k ? "merah" : "")}>{k}</button>
         ))}
       </div>
       <div className="grid grid-cols-4 gap-2">
@@ -261,7 +261,7 @@ function Roster({ aktif, onPilih }) {
         ))}
       </div>
       {!daftar.length && <p className="balon">Ga ada di daftar. Ketik aja namanya di kolom Nama.</p>}
-      {daftar.length > batas && <button type="button" className="tombol w-full" onClick={() => setBatas(batas + 12)}>Lihat lagi ({daftar.length - batas})</button>}
+      {daftar.length > batas && <button type="button" className="tombol w-full" onClick={() => setBatas(batas + 8)}>Lihat lagi ({daftar.length - batas})</button>}
     </div>
   );
 }
@@ -463,6 +463,7 @@ function Arena() {
   const [aktif, setAktif] = useState("p1");
   const [challenge, setChallenge] = useState(false);
   const [tab, setTab] = useState("arena");
+  const [versi, setVersi] = useState(false);
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(0);
   const [result, setResult] = useState(null);
@@ -528,20 +529,21 @@ function Arena() {
               <div key={id} className={"panel space-y-2 p-2 " + (aktif === id ? "dipilih" : "")}>
                 <button type="button" aria-pressed={aktif === id} onClick={() => setAktif(id)} className="tekan block w-full">
                   <span className="label">{SIDE[id]}</span>
-                  <Face name={ai ? "" : pemain[id].name.trim()} className="raster aspect-[3/4] w-full border-[3px] border-black" />
+                  <Face name={ai ? "" : pemain[id].name.trim()} className="raster aspect-square w-full border-[3px] border-black" />
                 </button>
                 <input className="isian" aria-label={`Nama ${SIDE[id]}`} placeholder={ai ? "Dipilih AI" : "Nama"} maxLength={80} disabled={ai}
                   value={ai ? "" : pemain[id].name} onFocus={() => setAktif(id)} onChange={(e) => ubah(id, { ...pemain[id], name: e.target.value })} />
-                <input className="isian" aria-label={`Versi ${SIDE[id]}`} placeholder="Versi" maxLength={80} disabled={ai}
-                  value={ai ? "" : pemain[id].version} onChange={(e) => ubah(id, { ...pemain[id], version: e.target.value })} />
+                {versi && <input className="isian" aria-label={`Versi ${SIDE[id]}`} placeholder="Versi" maxLength={80} disabled={ai}
+                  value={ai ? "" : pemain[id].version} onChange={(e) => ubah(id, { ...pemain[id], version: e.target.value })} />}
               </div>
             );
           })}
-          <span className="vs absolute left-1/2 top-1/3 -translate-x-1/2 text-5xl">VS</span>
+          <span className="vs absolute left-1/2 top-[30%] -translate-x-1/2 text-5xl">VS</span>
         </section>
-        <div className="grid grid-cols-2 gap-3">
-          <button type="button" className="tombol" onClick={() => pilih(acak(pemain[aktif === "p1" ? "p2" : "p1"].name))}><Icon n="dice" />Acak<span className="sfx">SHUF!</span></button>
-          <button type="button" aria-pressed={challenge} className={"tombol " + (challenge ? "merah" : "")} onClick={() => setChallenge(!challenge)}><Icon n="bot" />Tantang AI<span className="sfx">GRR!</span></button>
+        <div className="grid grid-cols-3 gap-3">
+          <button type="button" className="tombol !text-base" onClick={() => pilih(acak(pemain[aktif === "p1" ? "p2" : "p1"].name))}><Icon n="dice" />Acak<span className="sfx">SHUF!</span></button>
+          <button type="button" aria-pressed={challenge} className={"tombol !text-base " + (challenge ? "merah" : "")} onClick={() => setChallenge(!challenge)}><Icon n="bot" />Lawan AI<span className="sfx">GRR!</span></button>
+          <button type="button" aria-pressed={versi} className={"tombol !text-base " + (versi ? "merah" : "")} onClick={() => setVersi(!versi)}>Versi</button>
         </div>
         {error && <p role="alert" className="balon text-merah">{error}</p>}
         <section className="panel p-2">
@@ -555,17 +557,22 @@ function Arena() {
     <>
       <div className="flex h-dvh flex-col">
       <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="mx-auto max-w-md space-y-3 p-3 pb-6">
-        <header className="panel raster p-3 pr-16"><h1 className="judul text-4xl leading-none">AI <span className="text-merah">Death Battle</span></h1></header>
+        <div className="mx-auto max-w-md space-y-5 p-4 pb-8">
+        <header className="pr-16"><h1 className="judul text-3xl leading-none">AI <span className="text-merah">Death Battle</span></h1></header>
         {isi}
         </div>
       </main>
       <nav className="shrink-0 border-t-4 border-black bg-white pb-[env(safe-area-inset-bottom)]">
-        <div className="mx-auto grid max-w-md grid-cols-4 gap-2 p-2">
-          {[["arena", "home", "Arena"], ["db", "swords", "DB!"], ["turnamen", "piala", "Turnamen"], ["online", "bot", "Online"]].map(([k, ikon, teks]) => (
-            <button type="button" key={k} disabled={loading} onClick={() => (k === "db" ? fight() : setTab(k))}
-              className={"tombol !flex-col !gap-0 !px-0 !py-1 !text-sm " + (k === "db" || tab === k ? "merah" : "")}><Icon n={ikon} />{teks}</button>
-          ))}
+        <div className="mx-auto max-w-md p-2">
+          <div className="relative grid grid-cols-4">
+            <span aria-hidden="true" className="geser absolute inset-y-0 left-0 w-1/4 px-1" style={{ transform: `translateX(${(loading || (result && tab === "arena") ? 1 : { arena: 0, turnamen: 2, online: 3 }[tab]) * 100}%)` }}>
+              <span className="block h-full rounded-xl border-[3px] border-black bg-merah" />
+            </span>
+            {[["arena", "home", "Arena"], ["db", "swords", "DB!"], ["turnamen", "piala", "Turnamen"], ["online", "bot", "Online"]].map(([k, ikon, teks], i) => (
+              <button type="button" key={k} disabled={loading} onClick={() => (k === "db" ? fight() : setTab(k))}
+                className={"tekan judul relative z-10 flex flex-col items-center py-1.5 text-sm transition-colors duration-300 " + ((loading || (result && tab === "arena") ? 1 : { arena: 0, turnamen: 2, online: 3 }[tab]) === i ? "text-white" : "text-black")}><Icon n={ikon} />{teks}</button>
+            ))}
+          </div>
         </div>
       </nav>
       </div>
