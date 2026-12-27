@@ -22,6 +22,17 @@ function Fighter({ id, value, set, challenge, setChallenge, other }) {
   return (
     <section className={card + s.box + " space-y-3"}>
       <h2 className={`font-display text-2xl font-bold ${s.text}`}>{s.label}</h2>
+      <Face name={challenge ? "" : value.name.trim()} className={`mx-auto aspect-[3/4] w-40 rounded-lg border-2 ${s.box}`} />
+      <div className="grid grid-cols-4 gap-2">
+        {ROSTER.map((n) => (
+          <button type="button" key={n} aria-pressed={value.name === n && !challenge}
+            onClick={() => { set({ name: n, version: "" }); setChallenge?.(false); }}
+            className={"overflow-hidden rounded border-2 text-xs " + (value.name === n && !challenge ? s.box + " scale-105" : "border-white/10")}>
+            <Face name={n} className="aspect-square w-full" />
+            <span className="block truncate px-1 py-0.5">{n}</span>
+          </button>
+        ))}
+      </div>
       <input className={field} aria-label={`Nama ${s.label}`} maxLength={80} disabled={challenge}
         placeholder={challenge ? "AI akan memilih lawan" : "Nama karakter"} value={challenge ? "" : value.name}
         onChange={(e) => set({ ...value, name: e.target.value })} />
@@ -39,19 +50,47 @@ function Fighter({ id, value, set, challenge, setChallenge, other }) {
   );
 }
 
-// Foto dari Wikipedia; bila tidak ada, tampil huruf awal
-function Portrait({ name }) {
+// Foto: MyAnimeList (Jikan) untuk karakter anime, lalu Wikipedia, lalu huruf awal
+const BUKAN_ANIME = ["SCP-682", "Superman", "Kratos", "Doom Slayer", "Sun Wukong"];
+const cache = new Map();
+let antre = Promise.resolve();
+const norm = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
+
+async function cariFoto(name) {
+  if (!BUKAN_ANIME.includes(name)) {
+    const giliran = antre;
+    antre = giliran.then(() => new Promise((r) => setTimeout(r, 500)));
+    await giliran;
+    try {
+      const d = await (await fetch(`https://api.jikan.moe/v4/characters?limit=1&order_by=favorites&sort=desc&q=${encodeURIComponent(name)}`)).json();
+      const c = d.data?.[0];
+      if (c && norm(name).split(" ").some((k) => k.length > 2 && norm(c.name).includes(k))) return c.images.jpg.image_url;
+    } catch {}
+  }
+  try {
+    const d = await (await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&pithumbsize=500&generator=search&gsrlimit=1&gsrsearch=${encodeURIComponent(name)}`)).json();
+    return Object.values(d.query?.pages ?? {})[0]?.thumbnail?.source ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function Face({ name, className }) {
   const [src, setSrc] = useState("");
   useEffect(() => {
-    fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&pithumbsize=500&generator=search&gsrlimit=1&gsrsearch=${encodeURIComponent(name)}`)
-      .then((r) => r.json())
-      .then((d) => setSrc(Object.values(d.query?.pages ?? {})[0]?.thumbnail?.source ?? ""))
-      .catch(() => {});
+    let aktif = true;
+    setSrc("");
+    if (!name) return;
+    const t = setTimeout(() => {
+      if (!cache.has(name)) cache.set(name, cariFoto(name));
+      cache.get(name).then((u) => aktif && setSrc(u));
+    }, 600);
+    return () => { aktif = false; clearTimeout(t); };
   }, [name]);
   return (
-    <div className="winner mx-auto grid size-48 place-items-center overflow-hidden rounded-full border-4 border-amber-300">
-      {src ? <img src={src} alt={name} className="size-full object-cover" /> : <span className="vs text-7xl">{name[0]}</span>}
-    </div>
+    <span className={"grid place-items-center overflow-hidden bg-white/5 " + className}>
+      {src ? <img src={src} alt={name} className="size-full object-cover object-top" /> : <span className="vs text-4xl">{name?.[0] ?? "?"}</span>}
+    </span>
   );
 }
 
@@ -97,7 +136,7 @@ export default function Home() {
     setError(""); setStep(0); setLoading(true);
     try {
       const res = await fetch("/api/battle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p1, p2, challenge }) });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({ error: "Server kelamaan atau error. Coba lagi." }));
       if (!res.ok) throw new Error(data.error);
       setResult(data); window.scrollTo(0, 0);
     } catch (err) {
@@ -110,8 +149,10 @@ export default function Home() {
   if (loading)
     return (
       <main className="grid min-h-screen place-content-center gap-8 overflow-hidden p-6 text-center" aria-live="polite">
+        <Face name={p1.name.trim()} className="slam-l mx-auto size-32 rounded-full border-4 border-blue-500" />
         <p className="slam-l font-display text-3xl font-bold text-blue-400">{p1.name}</p>
         <p className="vs pulse-vs text-8xl">VS</p>
+        <Face name={challenge ? "" : p2.name.trim()} className="slam-r mx-auto size-32 rounded-full border-4 border-red-500" />
         <p className="slam-r font-display text-3xl font-bold text-red-400">{challenge ? "???" : p2.name}</p>
         <p>{STEPS[step]}</p>
       </main>
@@ -128,7 +169,7 @@ export default function Home() {
         </section>
         <section className="space-y-5 text-center">
           <h2 className="vs text-5xl">The Verdict</h2>
-          <Portrait key={win.name} name={win.name} />
+          <Face name={win.name} className="winner mx-auto size-48 rounded-full border-4 border-amber-300" />
           <p className="font-display text-4xl font-bold text-amber-300">{win.name} menang</p>
           <p>Tingkat kesulitan: {result.difficulty}</p>
           <div className="grid gap-6 text-left md:grid-cols-2">
@@ -153,7 +194,7 @@ export default function Home() {
     <main className="mx-auto max-w-5xl p-5">
       <h1 className="vs my-10 text-center text-4xl md:text-6xl">AI Death Battle Simulator</h1>
       <form onSubmit={fight} className="space-y-6">
-        <div className="grid items-center gap-6 md:grid-cols-[1fr_auto_1fr]">
+        <div className="grid items-center gap-6 md:grid-cols-[1fr_auto_1fr] md:items-start">
           <Fighter id="p1" value={p1} set={setP1} other={p2.name} />
           <span className="vs text-center text-6xl">VS</span>
           <Fighter id="p2" value={p2} set={setP2} other={p1.name} challenge={challenge} setChallenge={setChallenge} />
