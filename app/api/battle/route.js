@@ -9,7 +9,7 @@ const make = (prefix, n, window) => redis && new Ratelimit({ redis, prefix, limi
 const perOrang = make("orang", 5, "5 h");
 const harian = make("total", Number(process.env.MAX_PER_DAY) || 50, "1 d");
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 const clean = (v) => String(v ?? "").replace(/[\r\n"]/g, " ").trim().slice(0, 80);
 
 export async function POST(req) {
