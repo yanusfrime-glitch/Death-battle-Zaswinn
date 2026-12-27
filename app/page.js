@@ -247,6 +247,53 @@ function Online({ pick, setPick, onHasil }) {
   );
 }
 
+function Protes({ hasil }) {
+  const duel = { a: hasil.p1.name, b: hasil.p2.name, versiA: hasil.p1.version, versiB: hasil.p2.version, pemenang: hasil[hasil.winner].name };
+  const [nama, setNama] = useState("");
+  const [teks, setTeks] = useState("");
+  const [daftar, setDaftar] = useState([]);
+  const [wasit, setWasit] = useState(null);
+  const [pesan, setPesan] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+
+  const kirim = async (aksi) => {
+    setSibuk(aksi !== "lihat"); setPesan("");
+    try {
+      const res = await fetch("/api/protes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...duel, aksi, nama, teks }) });
+      const d = await res.json().catch(() => ({ error: "Server error." }));
+      if (!res.ok) throw new Error(d.error);
+      if (d.daftar) setDaftar(d.daftar);
+      if (d.jawaban) setWasit(d);
+      if (aksi === "komentar") setTeks("");
+    } catch (e) { setPesan(e.message); }
+    setSibuk(false);
+  };
+  useEffect(() => { kirim("lihat"); }, []);
+
+  return (
+    <section className="panel space-y-3 p-4">
+      <h2 className="judul text-3xl">Protes penonton!</h2>
+      <input className="isian" placeholder="Nama kamu" maxLength={20} value={nama} onChange={(e) => setNama(e.target.value)} />
+      <textarea className="isian" rows={3} maxLength={400} placeholder="Kok bisa dia kalah? Tulis argumenmu..." value={teks} onChange={(e) => setTeks(e.target.value)} />
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className="tombol merah" disabled={sibuk} onClick={() => kirim("banding")}><Icon n="swords" />Banding</button>
+        <button type="button" className="tombol" disabled={sibuk} onClick={() => kirim("komentar")}>Komentar</button>
+      </div>
+      {sibuk && <p className="balon">Sebentar...</p>}
+      {pesan && <p role="alert" className="balon text-merah">{pesan}</p>}
+      {wasit && (
+        <div className="raster border-[3px] border-black p-3">
+          <p className="label">WASIT AI MENJAWAB</p>
+          <p className="whitespace-pre-line">{wasit.jawaban}</p>
+          {wasit.sumber.map((s, i) => <a key={i} href={s.uri} target="_blank" rel="noreferrer" className="mr-3 text-sm underline">{s.title}</a>)}
+          {wasit.saran && <iframe title="Saran Google Search" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={`<base target="_blank">${wasit.saran}`} className="h-16 w-full" />}
+        </div>
+      )}
+      {daftar.map((k, i) => <p key={i} className="balon !text-left"><b>{k.nama}:</b> {k.teks}</p>)}
+    </section>
+  );
+}
+
 function Arena() {
   const [pemain, setPemain] = useState({ p1: empty, p2: empty });
   const [aktif, setAktif] = useState("p1");
@@ -326,6 +373,7 @@ function Arena() {
         ))}
         {result.sources.length > 0 && <section className="panel p-4 text-sm">{result.sources.map((s, i) => <a key={i} href={s.uri} target="_blank" rel="noreferrer" className="mr-3 underline">{s.title}</a>)}</section>}
         {result.suggestions && <iframe title="Saran Google Search" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={`<base target="_blank">${result.suggestions}`} className="h-16 w-full" />}
+        <Protes key={result.story} hasil={result} />
         <button className="tombol" onClick={() => setResult(null)}><Icon n="redo" />Main lagi</button>
       </>
     );
