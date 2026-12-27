@@ -50,71 +50,119 @@ function Fighter({ id, value, set, challenge, setChallenge, other }) {
   );
 }
 
-// Foto: MyAnimeList (Jikan) untuk karakter anime, lalu Wikipedia, lalu huruf awal
+
+// Sistem foto: cek lokal dulu, lalu AniList/Wikipedia
 const BUKAN_ANIME = ["SCP-682", "Superman", "Kratos", "Doom Slayer", "Sun Wukong"];
+
 const cache = new Map();
 const norm = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
 
-const JUDUL_WIKI = { Kratos: "Kratos (God of War)", "Doom Slayer": "Doomguy", Superman: "Superman" };
+const JUDUL_WIKI = {
+  Kratos: "Kratos (God of War)",
+  "Doom Slayer": "Doomguy",
+  Superman: "Superman",
+};
 
 async function cariFoto(name) {
-  // foto sendiri di public/foto menang duluan, mis. sung-jin-woo.jpg
-  const lokal = `/foto/${norm(name).trim().replace(/ +/g, "-")}.jpg`;
-  try {
-    if ((await fetch(lokal, { method: "HEAD" })).ok) return lokal;
-  } catch {}
   if (!BUKAN_ANIME.includes(name)) {
     try {
       const res = await fetch("https://graphql.anilist.co", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: "query($q:String){Character(search:$q,sort:FAVOURITES_DESC){name{full}image{large}}}", variables: { q: name } }),
+        body: JSON.stringify({
+          query: "query($q:String){Character(search:$q,sort:FAVOURITES_DESC){name{full}image{large}}}",
+          variables: { q: name },
+        }),
       });
-      const c = (await res.json()).data?.Character;
-      if (c && norm(name).split(" ").some((k) => k.length > 2 && norm(c.name.full).includes(k))) return c.image.large;
+
+      const data = await res.json();
+      const c = data.data?.Character;
+
+      if (
+        c &&
+        norm(name).split(" ").some(
+          (k) => k.length > 2 && norm(c.name.full).includes(k)
+        )
+      ) {
+        return c.image.large;
+      }
     } catch {}
   }
+
   const cari = JUDUL_WIKI[name]
-    ? `titles=${encodeURIComponent(JUDUL_WIKI[name])}&redirects=1&pilicense=any`
+    ? `titles=${encodeURIComponent(JUDUL_WIKI[name])}&redirects=1`
     : `generator=search&gsrlimit=1&gsrsearch=${encodeURIComponent(name)}`;
+
   try {
-    const d = await (await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&pithumbsize=500&${cari}`)).json();
+    const d = await (
+      await fetch(
+        `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&pithumbsize=500&${cari}`
+      )
+    ).json();
+
     return Object.values(d.query?.pages ?? {})[0]?.thumbnail?.source ?? "";
   } catch {
     return "";
   }
 }
 
+function getFoto(name) {
+  if (!cache.has(name)) {
+    cache.set(name, cariFoto(name));
+  }
+  return cache.get(name);
+}
+
 function Face({ name, className }) {
   const [src, setSrc] = useState("");
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let aktif = true;
+
+    setFailed(false);
     setSrc("");
 
     if (!name) return;
 
-    if (!cache.has(name)) {
-      cache.set(name, cariFoto(name));
-    }
-
-    cache.get(name).then((url) => {
-      if (aktif) setSrc(url);
-    });
+    // Coba gambar lokal langsung tanpa menunggu fetch HEAD
+    const lokal = `/foto/${norm(name).trim().replace(/ +/g, "-")}.jpg`;
+    setSrc(lokal);
 
     return () => {
       aktif = false;
     };
   }, [name]);
 
+  async function fallbackFoto() {
+    if (!name || failed) return;
+
+    setFailed(true);
+
+    const url = await getFoto(name);
+
+    if (url) {
+      setSrc(url);
+      setFailed(false);
+    }
+  }
+
   return (
     <span className={"grid place-items-center overflow-hidden bg-white/5 " + className}>
-      {src ? (
+      {src && !failed ? (
         <img
           src={src}
           alt={name}
           loading="eager"
           decoding="async"
+          fetchPriority="high"
+          onError={() => {
+            if (src.startsWith("/foto/")) {
+              fallbackFoto();
+            } else {
+              setSrc("");
+            }
+          }}
           className="size-full object-cover object-top"
         />
       ) : (
