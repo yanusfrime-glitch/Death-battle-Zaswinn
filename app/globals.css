@@ -1,17 +1,126 @@
+
 @import "tailwindcss";
-@theme inline { --font-display: var(--f-display); --font-body: var(--f-body); }
+@theme inline {
+  --font-display: var(--f-display);
+  --font-body: var(--f-body);
+}
+
+:root,
+html {
+  min-height: 100%;
+  background: #050710;
+  color-scheme: dark;
+}
+
+html {
+  overflow-x: clip;
+}
 
 body {
-  min-height: 100vh; color: #e8ecf8; font-family: var(--f-body);
-  background: linear-gradient(105deg, #06183f 0%, #05060d 45%, #05060d 55%, #3b0712 100%) fixed;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: clip;
+  color: #e8ecf8;
+  font-family: var(--f-body);
+  background: #050710;
+  isolation: isolate;
 }
-.vs { font-family: var(--f-display); font-weight: 700; font-style: italic; text-shadow: -4px 0 #2f7bff, 4px 0 #ff2e4d; }
-.slam-l { animation: l .7s cubic-bezier(.2,1.4,.4,1) both; }
-.slam-r { animation: r .7s cubic-bezier(.2,1.4,.4,1) both; }
-.pulse-vs { animation: p .9s ease-in-out infinite alternate; }
-.winner { animation: w 1.4s ease-in-out infinite alternate; }
-@keyframes l { from { transform: translateX(-120%); opacity: 0 } }
-@keyframes r { from { transform: translateX(120%); opacity: 0 } }
-@keyframes p { to { transform: scale(1.25) rotate(-4deg); filter: brightness(1.6) } }
-@keyframes w { from { box-shadow: 0 0 20px #ffd23f66 } to { box-shadow: 0 0 80px #ffd23fcc } }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(29, 78, 216, .24), transparent 42%),
+    radial-gradient(ellipse at 88% 16%, rgba(225, 29, 72, .18), transparent 40%),
+    radial-gradient(ellipse at 50% 85%, rgba(8, 145, 178, .10), transparent 45%),
+    #050710;
+}
+
+body > main {
+  position: relative;
+  z-index: 1;
+}
+
+.vs {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-style: italic;
+  text-shadow: -4px 0 #2f7bff, 4px 0 #ff2e4d;
+}
+
+.slam-l {
+  animation: l .7s cubic-bezier(.2,1.4,.4,1) both;
+}
+
+.slam-r {
+  animation: r .7s cubic-bezier(.2,1.4,.4,1) both;
+}
+
+.pulse-vs {
+  animation: p .9s ease-in-out infinite alternate;
+}
+
+.winner {
+  animation: w 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes l {
+  from {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+}
+
+@keyframes r {
+  from {
+    transform: translateX(120%);
+    opacity: 0;
+  }
+}
+
+@keyframes p {
+  to {
+    transform: scale(1.25) rotate(-4deg);
+    filter: brightness(1.6);
+  }
+}
+
+@keyframes w {
+  from {
+    box-shadow: 0 0 20px #ffd23f66;
+  }
+  to {
+    box-shadow: 0 0 80px #ffd23fcc;
+  }
+}
+
+@keyframes fadein {
+  from {
+    opacity: 0;
+    transform: scale(.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+::selection {
+  background: rgba(103, 232, 249, .25);
+}
+
+button,
+input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
