@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @theme inline { --font-display: var(--f-display); --font-body: var(--f-body); --color-merah: #e8192c; }
 
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 html { background: #f4f1ea; color-scheme: light; scroll-behavior: smooth; }
 body { min-height: 100dvh; color: #111; font-family: var(--f-body); -webkit-tap-highlight-color: transparent; }
 body::before { content: ""; position: fixed; inset: -20vh 0; z-index: -1; background: radial-gradient(#0003 1px, transparent 1.6px) 0 0 / 8px 8px, #f4f1ea; }

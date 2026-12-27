@@ -84,7 +84,7 @@ function Efek() {
     try { bisu.current = localStorage.getItem("mute") === "1"; setMute(bisu.current); } catch {}
     const kanvas = ref.current, c = kanvas.getContext("2d");
     const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let bintik = [], id = 0;
+    let bintik = [], id = 0, penuh = false;
     const gambar = () => {
       c.clearRect(0, 0, kanvas.width, kanvas.height);
             bintik = bintik.filter((p) => (p.umur -= 0.025) > 0);
@@ -103,9 +103,10 @@ function Efek() {
       [1, 2].forEach((k) => {
         const o = a.createOscillator(), g = a.createGain();
         o.frequency.value = nada * k;
-        g.gain.setValueAtTime(0.12 / k, a.currentTime);
+        g.gain.setValueAtTime(0.6 / k, a.currentTime);
         g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.25);
-        o.connect(g).connect(a.destination);
+        const batas = a.createDynamicsCompressor(); // cegah suara pecah
+        o.connect(g).connect(batas).connect(a.destination);
         o.start(); o.stop(a.currentTime + 0.25);
       });
     };
@@ -113,6 +114,7 @@ function Efek() {
     const klik = (e) => {
       const b = e.target.closest("button");
       if (!b) return;
+      if (!penuh) { penuh = true; document.documentElement.requestFullscreen?.().catch(() => {}); }
       bunyi();
       if (tenang) return;
       const r = b.getBoundingClientRect();
@@ -194,7 +196,7 @@ function Arena() {
       const res = await fetch("/api/battle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p1, p2, challenge }) });
       const data = await res.json().catch(() => ({ error: "Server kelamaan atau error. Coba lagi." }));
       if (!res.ok) throw new Error(data.error);
-      setResult(data); window.scrollTo(0, 0);
+      setResult(data); document.querySelector("main")?.scrollTo(0, 0);
     } catch (e) {
       setError(e.message || "Koneksi gagal. Coba lagi.");
     } finally {
@@ -283,11 +285,14 @@ function Arena() {
 
   return (
     <>
-      <main className="mx-auto max-w-md space-y-3 p-3 pb-32">
+      <div className="flex h-dvh flex-col">
+      <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto max-w-md space-y-3 p-3 pb-6">
         <header className="panel raster p-3 pr-16"><h1 className="judul text-4xl leading-none">AI <span className="text-merah">Death Battle</span></h1></header>
         {isi}
+        </div>
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t-4 border-black bg-white pb-[env(safe-area-inset-bottom)]">
+      <nav className="shrink-0 border-t-4 border-black bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto grid max-w-md grid-cols-4 gap-2 p-2">
           {[["arena", "home", "Arena"], ["db", "swords", "DB!"], ["turnamen", "piala", "Turnamen"], ["info", "info", "Info"]].map(([k, ikon, teks]) => (
             <button type="button" key={k} disabled={loading} onClick={() => (k === "db" ? fight() : setTab(k))}
@@ -295,6 +300,7 @@ function Arena() {
           ))}
         </div>
       </nav>
+      </div>
     </>
   );
 }
