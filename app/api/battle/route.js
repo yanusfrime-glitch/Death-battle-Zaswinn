@@ -47,7 +47,15 @@ Skor 0-100 bersifat relatif antara kedua petarung.`;
 
   try {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const panggil = (cari) => ai.models.generateContent({
+    const coba = async (p, n = 0) => {
+      try { return await ai.models.generateContent(p); }
+      catch (x) {
+        if (x.status !== 503 || n >= 3) throw x;
+        await new Promise((r) => setTimeout(r, 4000 * (n + 1)));
+        return coba(p, n + 1);
+      }
+    };
+    const panggil = (cari) => coba({
       model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
       contents: prompt,
       config: cari ? { tools: [{ googleSearch: {} }] } : {},
