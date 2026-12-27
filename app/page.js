@@ -87,19 +87,41 @@ async function cariFoto(name) {
 
 function Face({ name, className }) {
   const [src, setSrc] = useState("");
+
   useEffect(() => {
     let aktif = true;
     setSrc("");
+
     if (!name) return;
-    const t = setTimeout(() => {
-      if (!cache.has(name)) cache.set(name, cariFoto(name));
-      cache.get(name).then((u) => aktif && setSrc(u));
-    }, 600);
-    return () => { aktif = false; clearTimeout(t); };
+
+    if (!cache.has(name)) {
+      cache.set(name, cariFoto(name));
+    }
+
+    cache.get(name).then((url) => {
+      if (aktif) setSrc(url);
+    });
+
+    return () => {
+      aktif = false;
+    };
   }, [name]);
+
   return (
     <span className={"grid place-items-center overflow-hidden bg-white/5 " + className}>
-      {src ? <img src={src} alt={name} className="size-full object-cover object-top" /> : <span className="vs text-4xl">{name?.[0] ?? "?"}</span>}
+      {src ? (
+        <img
+          src={src}
+          alt={name}
+          loading="eager"
+          decoding="async"
+          className="size-full object-cover object-top"
+        />
+      ) : (
+        <span className="vs text-4xl">
+          {name?.[0] ?? "?"}
+        </span>
+      )}
     </span>
   );
 }
