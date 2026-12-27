@@ -8,9 +8,9 @@ const SIDE = {
   p2: { label: "Player 2 / AI", box: "border-red-500 shadow-red-600/40", text: "text-red-400", bar: "bg-red-500" },
 };
 const empty = { name: "", version: "" };
-const field = "w-full rounded border border-white/20 bg-black/50 p-3 focus:border-white focus:outline-none disabled:opacity-40";
-const button = "rounded border border-white/30 px-4 py-2 font-display hover:bg-white/10";
-const card = "rounded-lg border-2 bg-black/40 p-5 shadow-[0_0_30px] ";
+const field = "w-full rounded-xl border border-white/15 bg-slate-950/45 p-3 text-white placeholder:text-slate-400 backdrop-blur-xl transition focus:border-cyan-300/60 focus:outline-none focus:ring-2 focus:ring-cyan-300/15 disabled:opacity-40";
+const button = "rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2 font-display backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:border-cyan-200/35 hover:bg-white/10 active:scale-[0.96]"; 
+const card = "rounded-2xl border-2 bg-slate-900/45 p-5 shadow-[0_0_30px] backdrop-blur-2xl ";
 
 function Fighter({ id, value, set, challenge, setChallenge, other }) {
   const s = SIDE[id];
@@ -27,7 +27,7 @@ function Fighter({ id, value, set, challenge, setChallenge, other }) {
         {ROSTER.map((n) => (
           <button type="button" key={n} aria-pressed={value.name === n && !challenge}
             onClick={() => { set({ name: n, version: "" }); setChallenge?.(false); }}
-            className={"overflow-hidden rounded border-2 text-xs " + (value.name === n && !challenge ? s.box + " scale-105" : "border-white/10")}>
+            className={"group overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] backdrop-blur-xl text-xs transition duration-300 hover:-translate-y-1 hover:border-cyan-300/40 hover:bg-white/[0.08] hover:shadow-[0_0_24px_rgba(103,232,249,0.12)] active:scale-95 " + (value.name === n && !challenge ? s.box + " scale-[1.03] border-cyan-300/50 shadow-[0_0_30px_rgba(103,232,249,0.18)]" : "border-white/10")}
             <Face name={n} className="aspect-square w-full" />
             <span className="block truncate px-1 py-0.5">{n}</span>
           </button>
