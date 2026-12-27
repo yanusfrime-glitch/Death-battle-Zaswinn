@@ -40,6 +40,9 @@ async function cariFoto(name) {
 
 // ikon garis ala Lucide
 const PATH = {
+  home: "M3 11 12 3l9 8M5 10v11h14V10",
+  piala: "M8 3h8v7a4 4 0 0 1-8 0zM8 5H4a4 4 0 0 0 4 5M16 5h4a4 4 0 0 1-4 5M12 14v4M8 21h8",
+  info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01",
   dice: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01",
   bot: "M12 8V4M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM9 13v2M15 13v2",
   swords: "M14 4h6v6L8 22l-6-6zM4 4h4l12 12-4 4L4 8z",
@@ -84,8 +87,7 @@ function Efek() {
     let bintik = [], id = 0;
     const gambar = () => {
       c.clearRect(0, 0, kanvas.width, kanvas.height);
-      c.globalCompositeOperation = "lighter";
-      bintik = bintik.filter((p) => (p.umur -= 0.025) > 0);
+            bintik = bintik.filter((p) => (p.umur -= 0.025) > 0);
       for (const p of bintik) {
         p.vy += 0.18; p.x += p.vx; p.y += p.vy;
         c.globalAlpha = p.umur; c.fillStyle = p.warna;
@@ -116,7 +118,7 @@ function Efek() {
       const r = b.getBoundingClientRect();
       const x = e.clientX || r.x + r.width / 2, y = e.clientY || r.y + r.height / 2;
       kanvas.width = innerWidth; kanvas.height = innerHeight;
-      for (let i = 0; i < 18; i++) bintik.push({ x, y, umur: 1, vx: (Math.random() - 0.5) * 8, vy: Math.random() * -7, warna: i % 2 ? "#5aa2ff" : "#ff4d6d" });
+      for (let i = 0; i < 18; i++) bintik.push({ x, y, umur: 1, vx: (Math.random() - 0.5) * 8, vy: Math.random() * -7, warna: i % 2 ? "#111" : "#e8192c" });
       if (!id) id = requestAnimationFrame(gambar);
     };
     document.addEventListener("click", klik, true);
@@ -129,78 +131,31 @@ function Efek() {
   return (
     <>
       <canvas ref={ref} className="pointer-events-none fixed inset-0 z-50 h-full w-full" />
-      <button type="button" onClick={ganti} aria-label={mute ? "Nyalakan suara" : "Matikan suara"} className="glass tekan fixed right-3 top-3 z-40 rounded-full p-3">
+      <button type="button" onClick={ganti} aria-label={mute ? "Nyalakan suara" : "Matikan suara"} className="tombol fixed right-4 top-5 z-40 !p-2">
         <Icon n={mute ? "off" : "on"} />
       </button>
     </>
   );
 }
 
-const SIDE = {
-  p1: { label: "Player 1", box: "!border-blue-400/60 shadow-blue-600/30", ring: "border-blue-400", text: "text-blue-300", bar: "bg-blue-500" },
-  p2: { label: "Player 2 / AI", box: "!border-red-400/60 shadow-red-600/30", ring: "border-red-400", text: "text-red-300", bar: "bg-red-500" },
-};
+const SIDE = { p1: "PLAYER 1", p2: "PLAYER 2" };
 const empty = { name: "", version: "" };
-const field = "w-full rounded-2xl border border-white/15 bg-white/5 p-3 focus:border-white/60 focus:outline-none disabled:opacity-40";
-const button = "glass tekan flex items-center gap-2 rounded-2xl px-4 py-3 font-display";
-const card = "glass rounded-3xl p-4 shadow-2xl ";
+const acak = (lain) => { const l = ROSTER.filter((n) => n !== lain); return l[Math.floor(Math.random() * l.length)]; };
 
-function Fighter({ id, value, set, challenge, setChallenge, other }) {
-  const s = SIDE[id];
-  const random = () => {
-    const pool = ROSTER.filter((n) => n !== other && n !== value.name);
-    set({ name: pool[Math.floor(Math.random() * pool.length)], version: "" });
-    setChallenge?.(false);
-  };
+function Stats({ label, f }) {
   return (
-    <section className={card + s.box + " space-y-3"}>
-      <h2 className={`font-display text-2xl font-bold ${s.text}`}>{s.label}</h2>
-      <Face name={challenge ? "" : value.name.trim()} className={`mx-auto aspect-[3/4] w-40 rounded-2xl border-2 ${s.ring}`} />
-      <div className="grid grid-cols-4 gap-2">
-        {ROSTER.map((n) => {
-          const pilih = value.name === n && !challenge;
-          return (
-            <button type="button" key={n} aria-pressed={pilih}
-              onClick={() => { set({ name: n, version: "" }); setChallenge?.(false); }}
-              className={"tekan overflow-hidden rounded-xl border-2 bg-white/5 text-xs " + (pilih ? s.ring : "border-white/10")}>
-              <Face name={n} className="aspect-square w-full" />
-              <span className="block truncate px-1 py-0.5">{n}</span>
-            </button>
-          );
-        })}
-      </div>
-      <input className={field} aria-label={`Nama ${s.label}`} maxLength={80} disabled={challenge}
-        placeholder={challenge ? "AI akan memilih lawan" : "Nama karakter"} value={challenge ? "" : value.name}
-        onChange={(e) => set({ ...value, name: e.target.value })} />
-      <input className={field} aria-label={`Versi ${s.label}`} maxLength={80} disabled={challenge}
-        placeholder="Versi (opsional): True Form, Manga" value={challenge ? "" : value.version}
-        onChange={(e) => set({ ...value, version: e.target.value })} />
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className={button} onClick={random}><Icon n="dice" />Random Pick</button>
-        {setChallenge && (
-          <button type="button" aria-pressed={challenge} className={button + (challenge ? " !bg-red-500/50" : "")}
-            onClick={() => setChallenge(!challenge)}><Icon n="bot" />Tantang AI</button>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function Stats({ id, f }) {
-  const s = SIDE[id];
-  return (
-    <article className={card + s.box}>
-      <h3 className={`font-display text-2xl font-bold ${s.text}`}>{f.name}</h3>
-      <p className="opacity-70">{f.version}</p>
-      <dl className="my-3 space-y-1">
-        {[["Tier", f.tier], ["Serangan", f.attack], ["Kecepatan", f.speed], ["Daya tahan", f.durability], ["Kemampuan", f.abilities?.join(", ")]].map(([k, v]) => (
+    <article className="panel p-4">
+      <p className="label">{label}</p>
+      <h3 className="judul text-3xl">{f.name}</h3>
+      <dl className="my-2 space-y-1">
+        {[["Versi", f.version], ["Tier", f.tier], ["Serangan", f.attack], ["Kecepatan", f.speed], ["Daya tahan", f.durability], ["Kemampuan", f.abilities?.join(", ")]].map(([k, v]) => (
           <div key={k}><dt className="inline font-bold">{k}: </dt><dd className="inline">{v}</dd></div>
         ))}
       </dl>
       {Object.entries(f.scores ?? {}).map(([k, v]) => (
-        <div key={k} className="mt-2 text-sm">
+        <div key={k} className="mt-2 text-sm font-bold">
           <div className="flex justify-between"><span>{k}</span><span>{v}</span></div>
-          <div className="h-2 bg-white/10"><div className={`h-full ${s.bar}`} style={{ width: `${Math.min(100, Math.max(0, Number(v) || 0))}%` }} /></div>
+          <div className="h-3 border-2 border-black"><div className="h-full bg-merah" style={{ width: `${Math.min(100, Math.max(0, Number(v) || 0))}%` }} /></div>
         </div>
       ))}
     </article>
@@ -208,13 +163,16 @@ function Stats({ id, f }) {
 }
 
 function Arena() {
-  const [p1, setP1] = useState(empty);
-  const [p2, setP2] = useState(empty);
+  const [pemain, setPemain] = useState({ p1: empty, p2: empty });
+  const [aktif, setAktif] = useState("p1");
   const [challenge, setChallenge] = useState(false);
+  const [tab, setTab] = useState("arena");
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(0);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+  const { p1, p2 } = pemain;
+  const ubah = (id, v) => setPemain((s) => ({ ...s, [id]: v }));
 
   useEffect(() => {
     if (!loading) return;
@@ -222,79 +180,122 @@ function Arena() {
     return () => clearInterval(t);
   }, [loading]);
 
-  async function fight(e) {
-    e.preventDefault();
-    if (!p1.name.trim() || (!challenge && !p2.name.trim())) return setError("Isi nama kedua petarung, atau pilih Tantang AI.");
+  const pilih = (name) => {
+    ubah(aktif, { name, version: "" });
+    if (aktif === "p2") setChallenge(false);
+    else if (!p2.name) setAktif("p2");
+  };
+
+  async function fight() {
+    setTab("arena"); setResult(null);
+    if (!p1.name.trim() || (!challenge && !p2.name.trim())) return setError("Pilih dua petarung dulu, atau pencet Tantang AI!");
     setError(""); setStep(0); setLoading(true);
     try {
       const res = await fetch("/api/battle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p1, p2, challenge }) });
       const data = await res.json().catch(() => ({ error: "Server kelamaan atau error. Coba lagi." }));
       if (!res.ok) throw new Error(data.error);
       setResult(data); window.scrollTo(0, 0);
-    } catch (err) {
-      setError(err.message || "Koneksi gagal. Coba lagi.");
+    } catch (e) {
+      setError(e.message || "Koneksi gagal. Coba lagi.");
     } finally {
       setLoading(false);
     }
   }
 
+  let isi;
   if (loading)
-    return (
-      <main className="grid min-h-screen place-content-center gap-8 overflow-hidden p-6 text-center" aria-live="polite">
-        <Face name={p1.name.trim()} className="slam-l mx-auto size-32 rounded-full border-4 border-blue-500" />
-        <p className="slam-l font-display text-3xl font-bold text-blue-400">{p1.name}</p>
-        <p className="vs pulse-vs text-8xl">VS</p>
-        <Face name={challenge ? "" : p2.name.trim()} className="slam-r mx-auto size-32 rounded-full border-4 border-red-500" />
-        <p className="slam-r font-display text-3xl font-bold text-red-400">{challenge ? "???" : p2.name}</p>
-        <p>{STEPS[step]}</p>
-      </main>
+    isi = (
+      <section className="panel raster space-y-4 p-5 text-center" aria-live="polite">
+        <Face name={p1.name.trim()} className="slam-l mx-auto size-36 border-4 border-black" />
+        <p className="vs pulse-vs text-7xl">VS</p>
+        <Face name={challenge ? "" : p2.name.trim()} className="slam-r mx-auto size-36 border-4 border-black" />
+        <p className="balon">{STEPS[step]}</p>
+      </section>
     );
-
-  if (result) {
+  else if (tab === "turnamen")
+    isi = <section className="panel raster p-6 text-center"><h2 className="judul text-4xl">Mode Turnamen</h2><p className="balon mt-4">Segera hadir! TUNGGU YA!</p></section>;
+  else if (tab === "info")
+    isi = <section className="panel p-5"><h2 className="judul text-3xl">Cara main</h2><p>Pencet panel Player, pilih karakter dari roster, lalu pencet DB!. Jatahnya 5 pertarungan tiap 5 jam. Hasil dibuat AI, jadi bisa keliru.</p></section>;
+  else if (result) {
     const win = result[result.winner];
-    return (
-      <main className="mx-auto max-w-5xl space-y-10 p-5">
-        <div className="grid gap-6 md:grid-cols-2"><Stats id="p1" f={result.p1} /><Stats id="p2" f={result.p2} /></div>
-        <section className="mx-auto max-w-prose">
-          <h2 className="mb-4 font-display text-3xl font-bold">Jalannya pertarungan</h2>
-          {String(result.story).split(/\n+/).map((t, i) => <p key={i} className="mb-4 text-lg leading-8">{t}</p>)}
+    isi = (
+      <>
+        <section className="panel raster p-5 text-center">
+          <h2 className="vs text-5xl">THE VERDICT</h2>
+          <Face name={win.name} className="winner mx-auto my-3 size-48 border-4 border-black" />
+          <p className="judul text-4xl text-merah">{win.name} MENANG!</p>
+          <p className="font-bold">Kesulitan: {result.difficulty}</p>
         </section>
-        <section className="space-y-5 text-center">
-          <h2 className="vs text-5xl">The Verdict</h2>
-          <Face name={win.name} className="winner mx-auto size-48 rounded-full border-4 border-amber-300" />
-          <p className="font-display text-4xl font-bold text-amber-300">{win.name} menang</p>
-          <p>Tingkat kesulitan: {result.difficulty}</p>
-          <div className="grid gap-6 text-left md:grid-cols-2">
-            {[["Alasan menang", result.winReasons], ["Alasan lawan kalah", result.loseReasons]].map(([title, list]) => (
-              <div key={title}><h3 className="font-display text-xl font-bold">{title}</h3>
-                <ul className="list-disc pl-5">{list?.map((r, i) => <li key={i}>{r}</li>)}</ul></div>
+        <Stats label="PLAYER 1" f={result.p1} />
+        <Stats label="PLAYER 2" f={result.p2} />
+        <section className="panel p-4">
+          <h2 className="judul text-3xl">Jalannya pertarungan</h2>
+          {String(result.story).split(/\n+/).map((t, i) => <p key={i} className="mt-3 text-lg leading-8">{t}</p>)}
+        </section>
+        {[["Alasan menang", result.winReasons], ["Alasan lawan kalah", result.loseReasons]].map(([j, l]) => (
+          <section key={j} className="panel p-4"><h3 className="judul text-2xl">{j}</h3><ul className="list-disc pl-5">{l?.map((r, i) => <li key={i}>{r}</li>)}</ul></section>
+        ))}
+        {result.sources.length > 0 && <section className="panel p-4 text-sm">{result.sources.map((s, i) => <a key={i} href={s.uri} target="_blank" rel="noreferrer" className="mr-3 underline">{s.title}</a>)}</section>}
+        {result.suggestions && <iframe title="Saran Google Search" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={`<base target="_blank">${result.suggestions}`} className="h-16 w-full" />}
+        <button className="tombol" onClick={() => setResult(null)}><Icon n="redo" />Main lagi</button>
+      </>
+    );
+  } else
+    isi = (
+      <>
+        <section className="relative grid grid-cols-2 gap-3">
+          {["p1", "p2"].map((id) => {
+            const ai = id === "p2" && challenge;
+            return (
+              <div key={id} className={"panel space-y-2 p-2 " + (aktif === id ? "dipilih" : "")}>
+                <button type="button" aria-pressed={aktif === id} onClick={() => setAktif(id)} className="tekan block w-full">
+                  <span className="label">{SIDE[id]}</span>
+                  <Face name={ai ? "" : pemain[id].name.trim()} className="raster aspect-[3/4] w-full border-[3px] border-black" />
+                </button>
+                <input className="isian" aria-label={`Nama ${SIDE[id]}`} placeholder={ai ? "Dipilih AI" : "Nama"} maxLength={80} disabled={ai}
+                  value={ai ? "" : pemain[id].name} onFocus={() => setAktif(id)} onChange={(e) => ubah(id, { ...pemain[id], name: e.target.value })} />
+                <input className="isian" aria-label={`Versi ${SIDE[id]}`} placeholder="Versi" maxLength={80} disabled={ai}
+                  value={ai ? "" : pemain[id].version} onChange={(e) => ubah(id, { ...pemain[id], version: e.target.value })} />
+              </div>
+            );
+          })}
+          <span className="vs absolute left-1/2 top-1/3 -translate-x-1/2 text-5xl">VS</span>
+        </section>
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" className="tombol" onClick={() => pilih(acak(pemain[aktif === "p1" ? "p2" : "p1"].name))}><Icon n="dice" />Acak<span className="sfx">SHUF!</span></button>
+          <button type="button" aria-pressed={challenge} className={"tombol " + (challenge ? "merah" : "")} onClick={() => setChallenge(!challenge)}><Icon n="bot" />Tantang AI<span className="sfx">GRR!</span></button>
+        </div>
+        {error && <p role="alert" className="balon text-merah">{error}</p>}
+        <section className="panel p-2">
+          <p className="label">PILIH UNTUK {SIDE[aktif]}</p>
+          <div className="grid grid-cols-4 gap-2">
+            {ROSTER.map((n) => (
+              <button type="button" key={n} onClick={() => pilih(n)} aria-pressed={pemain[aktif].name === n}
+                className={"tekan border-[3px] text-[11px] font-bold " + (pemain[aktif].name === n ? "border-merah" : "border-black")}>
+                <Face name={n} className="aspect-square w-full" />
+                <span className="block truncate px-1">{n}</span>
+              </button>
             ))}
           </div>
         </section>
-        {result.sources.length > 0 && (
-          <section className="text-sm"><h3 className="font-bold">Sumber</h3>
-            {result.sources.map((s, i) => <a key={i} href={s.uri} target="_blank" rel="noreferrer" className="mr-3 underline">{s.title}</a>)}
-          </section>
-        )}
-        {result.suggestions && <iframe title="Saran Google Search" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={`<base target="_blank">${result.suggestions}`} className="h-16 w-full" />}
-        <button className={button} onClick={() => setResult(null)}><Icon n="redo" />Pertarungan baru</button>
-      </main>
+      </>
     );
-  }
 
   return (
-    <main className="mx-auto max-w-5xl p-5">
-      <h1 className="vs mb-8 mt-20 text-center text-4xl md:text-6xl">AI Death Battle Simulator</h1>
-      <form onSubmit={fight} className="space-y-6">
-        <div className="grid items-center gap-6 md:grid-cols-[1fr_auto_1fr] md:items-start">
-          <Fighter id="p1" value={p1} set={setP1} other={p2.name} />
-          <span className="vs text-center text-6xl">VS</span>
-          <Fighter id="p2" value={p2} set={setP2} other={p1.name} challenge={challenge} setChallenge={setChallenge} />
+    <>
+      <main className="mx-auto max-w-md space-y-3 p-3 pb-32">
+        <header className="panel raster p-3 pr-16"><h1 className="judul text-4xl leading-none">AI <span className="text-merah">Death Battle</span></h1></header>
+        {isi}
+      </main>
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t-4 border-black bg-white pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto grid max-w-md grid-cols-4 gap-2 p-2">
+          {[["arena", "home", "Arena"], ["db", "swords", "DB!"], ["turnamen", "piala", "Turnamen"], ["info", "info", "Info"]].map(([k, ikon, teks]) => (
+            <button type="button" key={k} disabled={loading} onClick={() => (k === "db" ? fight() : setTab(k))}
+              className={"tombol !flex-col !gap-0 !px-0 !py-1 !text-sm " + (k === "db" || tab === k ? "merah" : "")}><Icon n={ikon} />{teks}</button>
+          ))}
         </div>
-        {error && <p role="alert" className="text-center text-amber-300">{error}</p>}
-        <button className="tekan mx-auto flex items-center gap-3 rounded-full border border-white/30 bg-gradient-to-r from-blue-600/80 to-red-600/80 px-8 py-4 font-display text-xl font-bold shadow-2xl"><Icon n="swords" />Mulai pertarungan</button>
-      </form>
-    </main>
+      </nav>
+    </>
   );
 }
 

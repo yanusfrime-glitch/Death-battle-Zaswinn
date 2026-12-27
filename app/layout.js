@@ -1,18 +1,15 @@
 import "./globals.css";
-import Effects from "./Effects";
-import { Chakra_Petch, Source_Sans_3 } from "next/font/google";
+import { Bangers, Comic_Neue } from "next/font/google";
 
-const display = Chakra_Petch({ subsets: ["latin"], weight: ["500", "700"], variable: "--f-display" });
-const body = Source_Sans_3({ subsets: ["latin"], variable: "--f-body" });
+const display = Bangers({ subsets: ["latin"], weight: "400", variable: "--f-display" });
+const body = Comic_Neue({ subsets: ["latin"], weight: ["400", "700"], variable: "--f-body" });
 export const metadata = { title: "AI Death Battle Simulator" };
+export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function Layout({ children }) {
   return (
     <html lang="id" className={`${display.variable} ${body.variable}`}>
-      <body>
-  <Effects />
-  {children}
-</body>
+      <body>{children}</body>
     </html>
   );
 }

@@ -1,28 +1,29 @@
 @import "tailwindcss";
-@theme inline { --font-display: var(--f-display); --font-body: var(--f-body); }
+@theme inline { --font-display: var(--f-display); --font-body: var(--f-body); --color-merah: #e8192c; }
 
-html { background: #05060d; color-scheme: dark; }
-body { min-height: 100dvh; color: #e8ecf8; font-family: var(--f-body); -webkit-tap-highlight-color: transparent; }
-/* latar diam di lapisan sendiri, supaya tidak muncul area putih saat digeser */
-body::before {
-  content: ""; position: fixed; inset: -20vh 0; z-index: -1;
-  background: radial-gradient(60% 40% at 10% 20%, #1d4ed880, transparent), radial-gradient(60% 40% at 90% 75%, #e11d4870, transparent), #05060d;
-}
-.glass {
-  background: linear-gradient(135deg, #ffffff1f, #ffffff08 45%, #ffffff12);
-  border: 1px solid #ffffff2e; box-shadow: inset 0 1px 0 #ffffff55, 0 10px 30px #0006;
-  backdrop-filter: blur(14px) saturate(160%); -webkit-backdrop-filter: blur(14px) saturate(160%);
-}
-.tekan { transition: transform .15s, filter .15s; cursor: pointer; }
-.tekan:hover { filter: brightness(1.2); }
-.tekan:active { transform: scale(.93); }
-.vs { font-family: var(--f-display); font-weight: 700; font-style: italic; text-shadow: -4px 0 #2f7bff, 4px 0 #ff2e4d; }
-.slam-l { animation: l .7s cubic-bezier(.2,1.4,.4,1) both; }
-.slam-r { animation: r .7s cubic-bezier(.2,1.4,.4,1) both; }
-.pulse-vs { animation: p .9s ease-in-out infinite alternate; }
-.winner { animation: w 1.4s ease-in-out infinite alternate; }
-@keyframes l { from { transform: translateX(-120%); opacity: 0 } }
-@keyframes r { from { transform: translateX(120%); opacity: 0 } }
-@keyframes p { to { transform: scale(1.25) rotate(-4deg); filter: brightness(1.6) } }
-@keyframes w { from { box-shadow: 0 0 20px #ffd23f66 } to { box-shadow: 0 0 80px #ffd23fcc } }
+html { background: #f4f1ea; color-scheme: light; scroll-behavior: smooth; }
+body { min-height: 100dvh; color: #111; font-family: var(--f-body); -webkit-tap-highlight-color: transparent; }
+body::before { content: ""; position: fixed; inset: -20vh 0; z-index: -1; background: radial-gradient(#0003 1px, transparent 1.6px) 0 0 / 8px 8px, #f4f1ea; }
+.panel { background: #fff; border: 3px solid #111; box-shadow: 5px 5px 0 #111; }
+.dipilih { box-shadow: 5px 5px 0 #e8192c; }
+.raster { background-image: repeating-linear-gradient(45deg, #0000 0 5px, #0001 5px 6px), repeating-linear-gradient(-45deg, #0000 0 5px, #0001 5px 6px); }
+.judul, .vs, .label, .sfx { font-family: var(--f-display); letter-spacing: .04em; }
+.label { display: block; font-size: 1.1rem; }
+.vs { color: #e8192c; -webkit-text-stroke: 2px #111; text-shadow: 3px 3px 0 #111; transform-origin: center; }
+.isian { width: 100%; min-width: 0; border: 2px solid #111; padding: .4rem; font-weight: 700; }
+.isian:disabled { background: #ddd; }
+.balon { border: 3px solid #111; border-radius: 1.5rem; background: #fff; padding: .6rem 1rem; text-align: center; font-weight: 700; }
+.tombol { position: relative; display: flex; align-items: center; justify-content: center; gap: .4rem; border: 3px solid #111; border-radius: .7rem; background: #fff; color: #111; padding: .6rem; box-shadow: 3px 3px 0 #111; font-family: var(--f-display); font-size: 1.15rem; }
+.tombol.merah { background: #e8192c; color: #fff; }
+.tombol, .tekan { transition: transform .15s ease, box-shadow .15s ease; cursor: pointer; }
+.tombol:hover, .tekan:hover { transform: translateY(-2px); }
+.tombol:active, .tekan:active { transform: scale(.94); }
+.sfx { position: absolute; right: -4px; top: -12px; rotate: 12deg; color: #e8192c; font-size: .9rem; -webkit-text-stroke: 3px #fff; paint-order: stroke fill; opacity: 0; transition: opacity .2s; }
+.tombol:active .sfx, .tombol:hover .sfx { opacity: 1; }
+.slam-l { animation: l .5s cubic-bezier(.2,1.4,.4,1) both; }
+.slam-r { animation: r .5s cubic-bezier(.2,1.4,.4,1) both; }
+.pulse-vs, .winner { animation: p .8s ease-in-out infinite alternate; }
+@keyframes l { from { transform: translateX(-60%); opacity: 0 } }
+@keyframes r { from { transform: translateX(60%); opacity: 0 } }
+@keyframes p { to { scale: 1.07; rotate: -2deg } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
