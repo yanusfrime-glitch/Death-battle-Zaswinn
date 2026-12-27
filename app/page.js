@@ -49,6 +49,34 @@ async function kirimAntrean() {
   }
 }
 
+// karakter yang namanya tidak ketemu lewat pencarian biasa: cari di daftar tokoh serinya
+const SERI = {
+  "Ryomen Sukuna": ["Jujutsu Kaisen", "sukuna"],
+  "Tanjiro Kamado": ["Kimetsu no Yaiba", "tanjir"],
+  "Levi Ackerman": ["Shingeki no Kyojin", "levi"],
+  Asta: ["Black Clover", "asta"],
+  "Jotaro Kujo": ["JoJo no Kimyou na Bouken: Stardust Crusaders", "joutarou|jotaro"],
+  "Ainz Ooal Gown": ["Overlord", "ainz|momonga"],
+  Kirito: ["Sword Art Online", "kirito|kazuto"],
+};
+
+async function dariSeri(name) {
+  const [judul, pola] = SERI[name];
+  const query = "query($q:String){Media(search:$q,sort:POPULARITY_DESC){characters(sort:[ROLE,RELEVANCE],perPage:25){nodes{name{full alternative}image{large}}}}}";
+  for (let coba = 0; coba < 3; coba++) {
+    try {
+      const res = await fetch("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query, variables: { q: judul } }) });
+      if (res.status !== 429) {
+        const daftar = (await res.json()).data?.Media?.characters?.nodes ?? [];
+        const c = daftar.find((x) => new RegExp(pola, "i").test([x.name.full, ...(x.name.alternative ?? [])].join(" ")));
+        return c?.image.large ?? "";
+      }
+    } catch {}
+    await new Promise((r) => setTimeout(r, 20000));
+  }
+  return "";
+}
+
 async function cariFoto(name) {
   // foto sendiri di public/foto menang duluan, mis. sung-jin-woo.jpg
   const lokal = `/foto/${norm(name).trim().replace(/ +/g, "-")}.jpg`;
@@ -56,7 +84,7 @@ async function cariFoto(name) {
     if ((await fetch(lokal, { method: "HEAD" })).ok) return lokal;
   } catch {}
   if (!BUKAN_ANIME.includes(name)) {
-    const url = await anilist(name);
+    const url = SERI[name] ? await dariSeri(name) : await anilist(name);
     if (url) return url;
   }
   const cari = JUDUL_WIKI[name]
