@@ -53,22 +53,32 @@ function Fighter({ id, value, set, challenge, setChallenge, other }) {
 // Foto: MyAnimeList (Jikan) untuk karakter anime, lalu Wikipedia, lalu huruf awal
 const BUKAN_ANIME = ["SCP-682", "Superman", "Kratos", "Doom Slayer", "Sun Wukong"];
 const cache = new Map();
-let antre = Promise.resolve();
 const norm = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
 
+const JUDUL_WIKI = { Kratos: "Kratos (God of War)", "Doom Slayer": "Doomguy", Superman: "Superman" };
+
 async function cariFoto(name) {
+  // foto sendiri di public/foto menang duluan, mis. sung-jin-woo.jpg
+  const lokal = `/foto/${norm(name).trim().replace(/ +/g, "-")}.jpg`;
+  try {
+    if ((await fetch(lokal, { method: "HEAD" })).ok) return lokal;
+  } catch {}
   if (!BUKAN_ANIME.includes(name)) {
-    const giliran = antre;
-    antre = giliran.then(() => new Promise((r) => setTimeout(r, 500)));
-    await giliran;
     try {
-      const d = await (await fetch(`https://api.jikan.moe/v4/characters?limit=1&order_by=favorites&sort=desc&q=${encodeURIComponent(name)}`)).json();
-      const c = d.data?.[0];
-      if (c && norm(name).split(" ").some((k) => k.length > 2 && norm(c.name).includes(k))) return c.images.jpg.image_url;
+      const res = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: "query($q:String){Character(search:$q,sort:FAVOURITES_DESC){name{full}image{large}}}", variables: { q: name } }),
+      });
+      const c = (await res.json()).data?.Character;
+      if (c && norm(name).split(" ").some((k) => k.length > 2 && norm(c.name.full).includes(k))) return c.image.large;
     } catch {}
   }
+  const cari = JUDUL_WIKI[name]
+    ? `titles=${encodeURIComponent(JUDUL_WIKI[name])}&redirects=1&pilicense=any`
+    : `generator=search&gsrlimit=1&gsrsearch=${encodeURIComponent(name)}`;
   try {
-    const d = await (await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&pithumbsize=500&generator=search&gsrlimit=1&gsrsearch=${encodeURIComponent(name)}`)).json();
+    const d = await (await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&pithumbsize=500&${cari}`)).json();
     return Object.values(d.query?.pages ?? {})[0]?.thumbnail?.source ?? "";
   } catch {
     return "";
