@@ -17,6 +17,38 @@ const norm = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
 
 const JUDUL_WIKI = { Kratos: "Kratos (God of War)", "Doom Slayer": "Doomguy", Superman: "Superman", Batman: "Batman", "The Flash": "Flash (DC Comics character)", "Wonder Woman": "Wonder Woman", Thanos: "Thanos", Hulk: "Hulk", Thor: "Thor (Marvel Comics)", "Iron Man": "Iron Man", "Spider-Man": "Spider-Man", "Doctor Strange": "Doctor Strange", Wolverine: "Wolverine (character)", Deadpool: "Deadpool", Dante: "Dante (Devil May Cry)", Vergil: "Vergil (Devil May Cry)", Sonic: "Sonic the Hedgehog (character)", Mario: "Mario", Link: "Link (The Legend of Zelda)", Sephiroth: "Sephiroth (Final Fantasy)", Godzilla: "Godzilla" };
 
+// gabungkan banyak nama dalam satu permintaan supaya tidak kena batas AniList
+let antrean = [], jadwal;
+function anilist(name) {
+  return new Promise((selesai) => {
+    antrean.push({ name, selesai });
+    clearTimeout(jadwal);
+    jadwal = setTimeout(kirimAntrean, 200);
+  });
+}
+
+async function kirimAntrean() {
+  const semua = antrean.splice(0);
+  for (let i = 0; i < semua.length; i += 12) {
+    const bagian = semua.slice(i, i + 12);
+    const query = `query(${bagian.map((_, n) => `$q${n}:String`)}){${bagian.map((_, n) => `c${n}:Character(search:$q${n},sort:FAVOURITES_DESC){name{full}image{large}}`).join(" ")}}`;
+    const variables = Object.fromEntries(bagian.map((x, n) => [`q${n}`, x.name]));
+    let data = {};
+    for (let coba = 0; coba < 3; coba++) {
+      try {
+        const res = await fetch("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query, variables }) });
+        if (res.status !== 429) { data = (await res.json()).data ?? {}; break; }
+      } catch {}
+      await new Promise((r) => setTimeout(r, 20000));
+    }
+    bagian.forEach((x, n) => {
+      const c = data[`c${n}`];
+      const cocok = c && norm(x.name).split(" ").some((k) => k.length > 2 && norm(c.name.full).includes(k));
+      x.selesai(cocok ? c.image.large : "");
+    });
+  }
+}
+
 async function cariFoto(name) {
   // foto sendiri di public/foto menang duluan, mis. sung-jin-woo.jpg
   const lokal = `/foto/${norm(name).trim().replace(/ +/g, "-")}.jpg`;
@@ -24,15 +56,8 @@ async function cariFoto(name) {
     if ((await fetch(lokal, { method: "HEAD" })).ok) return lokal;
   } catch {}
   if (!BUKAN_ANIME.includes(name)) {
-    try {
-      const res = await fetch("https://graphql.anilist.co", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: "query($q:String){Character(search:$q,sort:FAVOURITES_DESC){name{full}image{large}}}", variables: { q: name } }),
-      });
-      const c = (await res.json()).data?.Character;
-      if (c && norm(name).split(" ").some((k) => k.length > 2 && norm(c.name.full).includes(k))) return c.image.large;
-    } catch {}
+    const url = await anilist(name);
+    if (url) return url;
   }
   const cari = JUDUL_WIKI[name]
     ? `titles=${encodeURIComponent(JUDUL_WIKI[name])}&redirects=1&pilicense=any`
