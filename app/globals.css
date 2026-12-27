@@ -1,0 +1,17 @@
+@import "tailwindcss";
+@theme inline { --font-display: var(--f-display); --font-body: var(--f-body); }
+
+body {
+  min-height: 100vh; color: #e8ecf8; font-family: var(--f-body);
+  background: linear-gradient(105deg, #06183f 0%, #05060d 45%, #05060d 55%, #3b0712 100%) fixed;
+}
+.vs { font-family: var(--f-display); font-weight: 700; font-style: italic; text-shadow: -4px 0 #2f7bff, 4px 0 #ff2e4d; }
+.slam-l { animation: l .7s cubic-bezier(.2,1.4,.4,1) both; }
+.slam-r { animation: r .7s cubic-bezier(.2,1.4,.4,1) both; }
+.pulse-vs { animation: p .9s ease-in-out infinite alternate; }
+.winner { animation: w 1.4s ease-in-out infinite alternate; }
+@keyframes l { from { transform: translateX(-120%); opacity: 0 } }
+@keyframes r { from { transform: translateX(120%); opacity: 0 } }
+@keyframes p { to { transform: scale(1.25) rotate(-4deg); filter: brightness(1.6) } }
+@keyframes w { from { box-shadow: 0 0 20px #ffd23f66 } to { box-shadow: 0 0 80px #ffd23fcc } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
