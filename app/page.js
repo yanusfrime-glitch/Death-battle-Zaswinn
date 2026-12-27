@@ -1,14 +1,21 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-const ROSTER = ["SCP-682", "Sun Wukong", "Saitama", "Sung Jin-Woo", "Goku", "Gojo Satoru", "Kratos", "Superman", "Rimuru Tempest", "Anos Voldigoad", "Doom Slayer", "Madara Uchiha"];
+const KATEGORI = {
+  Anime: ["Saitama", "Goku", "Vegeta", "Naruto Uzumaki", "Sasuke Uchiha", "Madara Uchiha", "Itachi Uchiha", "Monkey D. Luffy", "Roronoa Zoro", "Ichigo Kurosaki", "Sousuke Aizen", "Gojo Satoru", "Ryomen Sukuna", "Tanjiro Kamado", "Muzan Kibutsuji", "Levi Ackerman", "Eren Yeager", "Light Yagami", "Meliodas", "Asta", "Gon Freecss", "Killua Zoldyck", "Jotaro Kujo", "Dio Brando"],
+  "Novel/LN": ["Sung Jin-Woo", "Rimuru Tempest", "Anos Voldigoad", "Ainz Ooal Gown", "Kirito", "Subaru Natsuki", "Kazuma Satou", "Tatsuya Shiba"],
+  Komik: ["Superman", "Batman", "The Flash", "Wonder Woman", "Thanos", "Hulk", "Thor", "Iron Man", "Spider-Man", "Doctor Strange", "Wolverine", "Deadpool"],
+  Game: ["Kratos", "Doom Slayer", "Dante", "Vergil", "Sonic", "Mario", "Link", "Sephiroth"],
+  Lainnya: ["SCP-682", "SCP-173", "Sun Wukong", "Zeus", "Hercules", "Godzilla"],
+};
+const ROSTER = Object.values(KATEGORI).flat();
 const STEPS = ["Menganalisis data VS Battles Wiki...", "Menghitung kecepatan dan Tier...", "Membandingkan kemampuan...", "Mensimulasikan pertarungan..."];
 // Foto: public/foto, lalu AniList, lalu Wikipedia, lalu huruf awal
-const BUKAN_ANIME = ["SCP-682", "Superman", "Kratos", "Doom Slayer", "Sun Wukong"];
+const BUKAN_ANIME = [...KATEGORI.Komik, ...KATEGORI.Game, ...KATEGORI.Lainnya];
 const cache = new Map();
 const norm = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
 
-const JUDUL_WIKI = { Kratos: "Kratos (God of War)", "Doom Slayer": "Doomguy", Superman: "Superman" };
+const JUDUL_WIKI = { Kratos: "Kratos (God of War)", "Doom Slayer": "Doomguy", Superman: "Superman", Batman: "Batman", "The Flash": "Flash (DC Comics character)", "Wonder Woman": "Wonder Woman", Thanos: "Thanos", Hulk: "Hulk", Thor: "Thor (Marvel Comics)", "Iron Man": "Iron Man", "Spider-Man": "Spider-Man", "Doctor Strange": "Doctor Strange", Wolverine: "Wolverine (character)", Deadpool: "Deadpool", Dante: "Dante (Devil May Cry)", Vergil: "Vergil (Devil May Cry)", Sonic: "Sonic the Hedgehog (character)", Mario: "Mario", Link: "Link (The Legend of Zelda)", Sephiroth: "Sephiroth (Final Fantasy)", Godzilla: "Godzilla" };
 
 async function cariFoto(name) {
   // foto sendiri di public/foto menang duluan, mis. sung-jin-woo.jpg
@@ -61,7 +68,14 @@ function Face({ name, className }) {
     if (!name || siap.has(name)) return;
     let aktif = true;
     const t = setTimeout(() => {
-      if (!cache.has(name)) cache.set(name, cariFoto(name));
+      if (!cache.has(name)) {
+        let lama = "";
+        try { lama = localStorage.getItem("foto:" + name) ?? ""; } catch {}
+        cache.set(name, lama ? Promise.resolve(lama) : cariFoto(name).then((u) => {
+          try { if (u) localStorage.setItem("foto:" + name, u); } catch {}
+          return u;
+        }));
+      }
       cache.get(name).then((u) => { siap.set(name, u); aktif && segar((n) => n + 1); });
     }, ROSTER.includes(name) ? 0 : 600);
     return () => { aktif = false; clearTimeout(t); };
@@ -171,6 +185,34 @@ const panggilRoom = async (body) => {
   return d;
 };
 
+function Roster({ aktif, onPilih }) {
+  const [kat, setKat] = useState("Anime");
+  const [cari, setCari] = useState("");
+  const [batas, setBatas] = useState(12);
+  const q = cari.trim().toLowerCase();
+  const daftar = q ? ROSTER.filter((n) => n.toLowerCase().includes(q)) : KATEGORI[kat];
+  return (
+    <div className="space-y-2">
+      <input className="isian" type="search" aria-label="Cari karakter" placeholder={`Cari dari ${ROSTER.length} karakter...`} value={cari} onChange={(e) => { setCari(e.target.value); setBatas(12); }} />
+      <div className="flex gap-2 overflow-x-auto pb-2">
+        {Object.keys(KATEGORI).map((k) => (
+          <button type="button" key={k} aria-pressed={!q && kat === k} onClick={() => { setKat(k); setCari(""); setBatas(12); }} className={"tombol shrink-0 !py-1 !text-base " + (!q && kat === k ? "merah" : "")}>{k}</button>
+        ))}
+      </div>
+      <div className="grid grid-cols-4 gap-2">
+        {daftar.slice(0, batas).map((n) => (
+          <button type="button" key={n} onClick={() => onPilih(n)} aria-pressed={aktif === n} className={"tekan border-[3px] text-[11px] font-bold " + (aktif === n ? "border-merah" : "border-black")}>
+            <Face name={n} className="aspect-square w-full" />
+            <span className="block truncate px-1">{n}</span>
+          </button>
+        ))}
+      </div>
+      {!daftar.length && <p className="balon">Ga ada di daftar. Ketik aja namanya di kolom Nama.</p>}
+      {daftar.length > batas && <button type="button" className="tombol w-full" onClick={() => setBatas(batas + 12)}>Lihat lagi ({daftar.length - batas})</button>}
+    </div>
+  );
+}
+
 function Online({ pick, setPick, onHasil }) {
   const [nama, setNama] = useState("");
   const [kode, setKode] = useState(() => new URLSearchParams(location.search).get("room") ?? "");
@@ -228,14 +270,7 @@ function Online({ pick, setPick, onHasil }) {
     <section className="panel space-y-3 p-3">
       <h2 className="judul text-3xl">Lawan Online</h2>
       <input className="isian" placeholder="Nama kamu" maxLength={20} value={nama} onChange={(e) => setNama(e.target.value)} />
-      <div className="grid grid-cols-4 gap-2">
-        {ROSTER.map((n) => (
-          <button type="button" key={n} onClick={() => setPick({ name: n, version: "" })} className={"tekan border-[3px] text-[11px] font-bold " + (pick.name === n ? "border-merah" : "border-black")}>
-            <Face name={n} className="aspect-square w-full" />
-            <span className="block truncate">{n}</span>
-          </button>
-        ))}
-      </div>
+      <Roster aktif={pick.name} onPilih={(n) => setPick({ name: n, version: "" })} />
       <button className="tombol merah w-full" disabled={sibuk} onClick={() => masuk("cari")}><Icon n="swords" />Cari lawan acak</button>
       <button className="tombol w-full" disabled={sibuk} onClick={() => masuk("buat")}><Icon n="home" />Buat room</button>
       <div className="flex gap-2">
@@ -458,15 +493,7 @@ function Arena() {
         {error && <p role="alert" className="balon text-merah">{error}</p>}
         <section className="panel p-2">
           <p className="label">PILIH UNTUK {SIDE[aktif]}</p>
-          <div className="grid grid-cols-4 gap-2">
-            {ROSTER.map((n) => (
-              <button type="button" key={n} onClick={() => pilih(n)} aria-pressed={pemain[aktif].name === n}
-                className={"tekan border-[3px] text-[11px] font-bold " + (pemain[aktif].name === n ? "border-merah" : "border-black")}>
-                <Face name={n} className="aspect-square w-full" />
-                <span className="block truncate px-1">{n}</span>
-              </button>
-            ))}
-          </div>
+          <Roster aktif={pemain[aktif].name} onPilih={pilih} />
         </section>
       </>
     );
