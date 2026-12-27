@@ -241,28 +241,27 @@ const panggilRoom = async (body) => {
 function Roster({ aktif, onPilih }) {
   const [kat, setKat] = useState("Anime");
   const [cari, setCari] = useState("");
-  const [batas, setBatas] = useState(8);
   const q = cari.trim().toLowerCase();
   const daftar = q ? ROSTER.filter((n) => n.toLowerCase().includes(q)) : KATEGORI[kat];
   return (
     <div className="space-y-2">
-      <input className="isian" type="search" aria-label="Cari karakter" placeholder={`Cari dari ${ROSTER.length} karakter...`} value={cari} onChange={(e) => { setCari(e.target.value); setBatas(8); }} />
+      <input className="isian" type="search" aria-label="Cari karakter" placeholder={`Cari dari ${ROSTER.length} karakter...`} value={cari} onChange={(e) => { setCari(e.target.value); }} />
       <div className="flex gap-2 overflow-x-auto pb-2">
         {Object.keys(KATEGORI).map((k) => (
-          <button type="button" key={k} aria-pressed={!q && kat === k} onClick={() => { setKat(k); setCari(""); setBatas(8); }} className={"tombol shrink-0 !py-1 !text-base " + (!q && kat === k ? "merah" : "")}>{k}</button>
+          <button type="button" key={k} aria-pressed={!q && kat === k} onClick={() => { setKat(k); setCari(""); }} className={"tombol shrink-0 !py-1 !text-base " + (!q && kat === k ? "merah" : "")}>{k}</button>
         ))}
       </div>
-      <div className="grid grid-cols-4 gap-2">
-        {daftar.slice(0, batas).map((n) => (
-          <button type="button" key={n} onClick={() => onPilih(n)} aria-pressed={aktif === n} className={"tekan border-[3px] text-[11px] font-bold " + (aktif === n ? "border-merah" : "border-black")}>
+      <div key={q || kat} className="grid snap-x grid-flow-col grid-rows-2 auto-cols-[23%] gap-2 overflow-x-auto pb-2">
+        {daftar.map((n) => (
+          <button type="button" key={n} onClick={() => onPilih(n)} aria-pressed={aktif === n} className={"tekan snap-start border-[3px] text-[11px] font-bold " + (aktif === n ? "border-merah" : "border-black")}>
             <Face name={n} className="aspect-square w-full" />
             <span className="block truncate px-1">{n}</span>
           </button>
         ))}
       </div>
+      {daftar.length > 8 && <p className="text-center text-sm font-bold">◀ geser buat lihat {daftar.length} karakter ▶</p>}
       {!daftar.length && <p className="balon">Ga ada di daftar. Ketik aja namanya di kolom Nama.</p>}
-      {daftar.length > batas && <button type="button" className="tombol w-full" onClick={() => setBatas(batas + 8)}>Lihat lagi ({daftar.length - batas})</button>}
-    </div>
+          </div>
   );
 }
 
@@ -515,6 +514,7 @@ function Arena() {
   }, [loading]);
 
   const pilih = (name) => {
+    setError("");
     ubah(aktif, { name, version: "" });
     if (aktif === "p2") setChallenge(false);
     else if (!p2.name) setAktif("p2");
