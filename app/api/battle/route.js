@@ -43,7 +43,7 @@ Cari di Google data statistik kedua karakter (utamakan VS Battles Wiki) sebelum 
 Balas HANYA JSON valid berbahasa Indonesia dengan bentuk:
 {"p1":{"name":"","version":"","tier":"","attack":"","speed":"","durability":"","abilities":[""],"scores":{"Kekuatan":0,"Kecepatan":0,"Daya tahan":0,"Hax":0,"Kecerdasan":0}},
 "p2":{...bentuk sama},"story":"4-6 paragraf dipisah \\n\\n","winner":"p1 atau p2","difficulty":"","winReasons":[""],"loseReasons":[""]}
-Tiap alasan wajib menyebut feat dari karya aslinya, akui jika ragu. Skor 0-100 bersifat relatif antara kedua petarung.`;
+Maksimal 3 alasan, masing-masing satu kalimat pendek. Tiap alasan wajib menyebut feat dari karya aslinya, akui jika ragu. Skor 0-100 bersifat relatif antara kedua petarung.`;
 
   try {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });

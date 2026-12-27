@@ -294,6 +294,82 @@ function Protes({ hasil }) {
   );
 }
 
+function Hasil({ result, ulang }) {
+  const [tab, setTab] = useState("Pemenang");
+  const win = result[result.winner];
+  const { p1, p2 } = result;
+  const buka = (t) => { setTab(t); document.querySelector("main")?.scrollTo(0, 0); };
+  const angka = (v) => Math.min(100, Math.max(0, Number(v) || 0));
+  return (
+    <>
+      <div className="sticky top-0 z-30 grid grid-cols-4 gap-1 bg-[#f4f1ea] py-2">
+        {["Pemenang", "Statistik", "Cerita", "Protes"].map((t) => (
+          <button type="button" key={t} aria-pressed={tab === t} onClick={() => buka(t)} className={"tombol !px-0 !text-base " + (tab === t ? "merah" : "")}>{t}</button>
+        ))}
+      </div>
+
+      {tab === "Pemenang" && (
+        <>
+          <section className="panel raster p-4 text-center">
+            <h2 className="vs text-4xl">THE VERDICT</h2>
+            <Face name={win.name} className="winner mx-auto my-3 size-40 border-4 border-black" />
+            <p className="judul text-4xl text-merah">{win.name} MENANG!</p>
+            <p className="font-bold">Kesulitan: {result.difficulty}</p>
+          </section>
+          {[["Alasan menang", result.winReasons], ["Alasan lawan kalah", result.loseReasons]].map(([j, l]) => (
+            <section key={j} className="panel p-3"><h3 className="judul text-2xl">{j}</h3><ul className="list-disc pl-5">{l?.map((r, i) => <li key={i}>{r}</li>)}</ul></section>
+          ))}
+          <button type="button" className="tombol merah w-full" onClick={() => buka("Protes")}>Ga setuju? Protes!</button>
+        </>
+      )}
+
+      {tab === "Statistik" && (
+        <section className="panel space-y-3 p-3 text-sm">
+          <div className="grid grid-cols-2 gap-3 text-center">
+            {[p1, p2].map((f, i) => (
+              <div key={i}><Face name={f.name} className="mx-auto size-20 border-[3px] border-black" /><p className="judul text-xl">{f.name}</p></div>
+            ))}
+          </div>
+          {Object.keys(p1.scores ?? {}).map((k) => (
+            <div key={k}>
+              <p className="label text-center">{k}</p>
+              <div className="grid grid-cols-2 gap-1">
+                {[p1, p2].map((f, i) => (
+                  <div key={i} className={"flex h-5 border-2 border-black " + (i ? "" : "justify-end")}>
+                    <div className={i ? "bg-black" : "bg-merah"} style={{ width: `${angka(f.scores?.[k])}%` }} />
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-between font-bold"><span>{p1.scores[k]}</span><span>{p2.scores?.[k]}</span></div>
+            </div>
+          ))}
+          {[["Versi", "version"], ["Tier", "tier"], ["Serangan", "attack"], ["Kecepatan", "speed"], ["Daya tahan", "durability"], ["Kemampuan", "abilities"]].map(([label, k]) => (
+            <div key={k} className="border-t-2 border-black pt-1">
+              <p className="label text-center">{label}</p>
+              <div className="grid grid-cols-2 gap-3 break-words">
+                <p>{[].concat(p1[k] ?? "").join(", ")}</p>
+                <p>{[].concat(p2[k] ?? "").join(", ")}</p>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {tab === "Cerita" && (
+        <section className="panel p-4">
+          {String(result.story).split(/\n+/).map((t, i) => <p key={i} className="mb-3 text-lg leading-8">{t}</p>)}
+          {result.sources?.map((s, i) => <a key={i} href={s.uri} target="_blank" rel="noreferrer" className="mr-3 text-sm underline">{s.title}</a>)}
+        </section>
+      )}
+
+      {/* tetap terpasang supaya jawaban wasit tidak hilang saat pindah tab */}
+      <div hidden={tab !== "Protes"}><Protes hasil={result} /></div>
+      {result.suggestions && <iframe title="Saran Google Search" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={`<base target="_blank">${result.suggestions}`} className="h-16 w-full" />}
+      <button type="button" className="tombol w-full" onClick={ulang}><Icon n="redo" />Main lagi</button>
+    </>
+  );
+}
+
 function Arena() {
   const [pemain, setPemain] = useState({ p1: empty, p2: empty });
   const [aktif, setAktif] = useState("p1");
@@ -352,32 +428,9 @@ function Arena() {
     isi = <section className="panel raster p-6 text-center"><h2 className="judul text-4xl">Mode Turnamen</h2><p className="balon mt-4">Segera hadir! TUNGGU YA!</p></section>;
   else if (tab === "online")
     isi = <Online pick={p1} setPick={(v) => ubah("p1", v)} onHasil={(d) => { setResult(d); setTab("arena"); document.querySelector("main")?.scrollTo(0, 0); }} />;
-  else if (result) {
-    const win = result[result.winner];
-    isi = (
-      <>
-        <section className="panel raster p-5 text-center">
-          <h2 className="vs text-5xl">THE VERDICT</h2>
-          <Face name={win.name} className="winner mx-auto my-3 size-48 border-4 border-black" />
-          <p className="judul text-4xl text-merah">{win.name} MENANG!</p>
-          <p className="font-bold">Kesulitan: {result.difficulty}</p>
-        </section>
-        <Stats label="PLAYER 1" f={result.p1} />
-        <Stats label="PLAYER 2" f={result.p2} />
-        <section className="panel p-4">
-          <h2 className="judul text-3xl">Jalannya pertarungan</h2>
-          {String(result.story).split(/\n+/).map((t, i) => <p key={i} className="mt-3 text-lg leading-8">{t}</p>)}
-        </section>
-        {[["Alasan menang", result.winReasons], ["Alasan lawan kalah", result.loseReasons]].map(([j, l]) => (
-          <section key={j} className="panel p-4"><h3 className="judul text-2xl">{j}</h3><ul className="list-disc pl-5">{l?.map((r, i) => <li key={i}>{r}</li>)}</ul></section>
-        ))}
-        {result.sources.length > 0 && <section className="panel p-4 text-sm">{result.sources.map((s, i) => <a key={i} href={s.uri} target="_blank" rel="noreferrer" className="mr-3 underline">{s.title}</a>)}</section>}
-        {result.suggestions && <iframe title="Saran Google Search" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={`<base target="_blank">${result.suggestions}`} className="h-16 w-full" />}
-        <Protes key={result.story} hasil={result} />
-        <button className="tombol" onClick={() => setResult(null)}><Icon n="redo" />Main lagi</button>
-      </>
-    );
-  } else
+  else if (result)
+    isi = <Hasil key={result.story} result={result} ulang={() => setResult(null)} />;
+  else
     isi = (
       <>
         <section className="relative grid grid-cols-2 gap-3">
