@@ -47,13 +47,17 @@ Skor 0-100 bersifat relatif antara kedua petarung.`;
 
   try {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const res = await ai.models.generateContent({
+    const panggil = (cari) => ai.models.generateContent({
       model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
       contents: prompt,
-      config: { tools: [{ googleSearch: {} }] },
+      config: cari ? { tools: [{ googleSearch: {} }] } : {},
     });
+    let res, tanpaCari = false;
+    try { res = await panggil(true); }
+    catch (x) { if (x.status !== 429) throw x; res = await panggil(false); tanpaCari = true; }
     const text = res.text ?? "";
-    const data = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    const data = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1).replace(/[\u0000-\u001F]+/g, " "));
+    if (tanpaCari) data.story = "(Tanpa pencarian internet, kuota Google Search habis.)\n\n" + data.story;
     if (!data.p1 || !data.p2 || !["p1", "p2"].includes(data.winner)) throw new Error("Format jawaban tidak lengkap");
     const g = res.candidates?.[0]?.groundingMetadata;
     data.sources = (g?.groundingChunks ?? []).map((x) => x.web).filter(Boolean);
@@ -61,6 +65,6 @@ Skor 0-100 bersifat relatif antara kedua petarung.`;
     return Response.json(data);
   } catch (e) {
     console.error(e);
-    return Response.json({ error: "Simulasi gagal. Coba lagi, atau cek API key, kuota, dan nama model." }, { status: 502 });
+    return Response.json({ error: "Gagal: " + String(e.message).replaceAll(process.env.GEMINI_API_KEY, "***").slice(0, 300) }, { status: 502 });
   }
 }
