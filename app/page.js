@@ -10,7 +10,7 @@ const SIDE = {
 const empty = { name: "", version: "" };
 const field = "w-full rounded-xl border border-white/15 bg-slate-950/45 p-3 text-white placeholder:text-slate-400 backdrop-blur-xl transition focus:border-cyan-300/60 focus:outline-none focus:ring-2 focus:ring-cyan-300/15 disabled:opacity-40";
 const button = "rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2 font-display backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:border-cyan-200/35 hover:bg-white/10 active:scale-[0.96]"; 
-const card = "rounded-2xl border-2 bg-slate-900/45 p-5 shadow-[0_0_30px] backdrop-blur-2xl ";
+const card = "rounded-2xl border border-white/10 bg-white/[0.04] p-5 shadow-[0_8px_32px_rgba(0,0,0,0.25)] backdrop-blur-2xl";
 
 function Fighter({ id, value, set, challenge, setChallenge, other }) {
   const s = SIDE[id];
