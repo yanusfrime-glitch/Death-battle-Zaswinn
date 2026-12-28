@@ -117,8 +117,14 @@ export default function Debat({ pick, setPick, Roster }) {
 
   if (!sesi) {
     return (
-      <section className="panel space-y-3 p-4">
-        <h2 className="judul text-3xl">Room Debat</h2>
+      <section className="panel mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-3 border-b-2 border-black/15 pb-3">
+          <div>
+            <p className="label">ZASWINNDBA · MULTIPLAYER</p>
+            <h2 className="judul text-3xl">Room Debat</h2>
+          </div>
+          <span className="rounded-full border-2 border-black bg-red-600 px-3 py-1 text-xs font-black text-white">LIVE DB</span>
+        </div>
         <input
           className="isian"
           placeholder="Namamu"
@@ -199,50 +205,55 @@ export default function Debat({ pick, setPick, Roster }) {
   };
 
   return (
-    <section className="space-y-3">
-      <div className="panel p-3 text-center">
-        <p className="judul text-2xl">Room {sesi.kode}</p>
-        <p className="text-sm opacity-80">
-          {!room?.p2 ? "Menunggu lawan bergabung..." : room.status === "finished" ? "Debat selesai" : "Debat berlangsung"}
-        </p>
-        <button type="button" className="tombol w-full" onClick={salinLink}>
-          Salin link undangan
-        </button>
+    <section className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+      <div className="panel flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
+        <div className="min-w-0">
+          <p className="label">RUANG DISKUSI</p>
+          <p className="judul text-2xl">Room {sesi.kode}</p>
+          <p className="text-sm font-bold opacity-75">
+            {!room?.p2 ? "Menunggu lawan bergabung..." : room.status === "finished" ? "Debat selesai" : "Debat berlangsung · sinkron otomatis"}
+          </p>
+        </div>
+        <button type="button" className="tombol merah !w-auto" onClick={salinLink}>Salin undangan</button>
         {room && (
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {["p1", "p2"].map((s) =>
-              room[s] ? (
-                <button
-                  type="button"
-                  key={s}
-                  className="tombol !text-base"
-                  disabled={sibuk}
-                  onClick={() => lihatInfo(room[s])}
-                >
-                  {room[s].nama}: {room[s].char} ⓘ
-                </button>
-              ) : (
-                <p key={s} className="font-bold">Menunggu lawan...</p>
-              )
-            )}
+          <div className="grid w-full grid-cols-2 gap-2">
+            {["p1", "p2"].map((s) => room[s] ? (
+              <button type="button" key={s} className="tombol !text-left !text-sm" disabled={sibuk} onClick={() => lihatInfo(room[s])}>
+                <span className="block text-xs opacity-70">{s === "p1" ? "PEMAIN 1" : "PEMAIN 2"}</span>
+                <span className="block truncate">{room[s].nama}</span>
+                <span className="block truncate text-xs opacity-75">{room[s].char} · info ⓘ</span>
+              </button>
+            ) : <p key={s} className="rounded-xl border-2 border-dashed border-black/30 p-3 text-center text-sm font-bold">Menunggu pemain...</p>)}
           </div>
         )}
       </div>
 
-      {info && <p className="panel p-3" onClick={() => setInfo("")}>{info}</p>}
+      {info && <button type="button" className="panel p-3 text-left" onClick={() => setInfo("")}>{info} <span className="float-right font-black">×</span></button>}
 
-      {room?.pesan.map((m, i) => (
-        <div
-          key={`${m.waktu || i}-${i}`}
-          className={"panel max-w-[85%] rounded-2xl p-3 " + (m.dari === room.saya ? "ml-auto" : "")}
-        >
-          <p className="judul">{room[m.dari]?.nama || m.dari} · argumen {i + 1}</p>
-          <p className="break-words whitespace-pre-wrap">{m.teks}</p>
+      <div className="overflow-hidden rounded-2xl border-[3px] border-black bg-[#efe9df] p-3 shadow-[4px_4px_0_#111] sm:p-5">
+        <div className="mb-3 flex items-center justify-between border-b border-black/10 pb-2 text-xs font-black tracking-wider text-black/60">
+          <span>DEBAT CHAT</span><span>{room?.pesan?.length || 0} / {room?.total || "—"} ARGUMEN</span>
         </div>
-      ))}
+        <div className="min-h-[34vh] space-y-3">
+          {!room?.pesan?.length && <div className="mx-auto mt-10 max-w-xs rounded-xl border border-black/10 bg-white/75 p-4 text-center text-sm font-semibold text-black/60">Chat room siap. Argumen akan muncul di sini seperti percakapan.</div>}
+          {room?.pesan.map((m, i) => {
+            const milikku = m.dari === room.saya;
+            return (
+              <div key={`${m.waktu || i}-${i}`} className={"flex " + (milikku ? "justify-end" : "justify-start")}>
+                <div className={"w-fit max-w-[88%] rounded-2xl border-2 border-black/15 px-3 py-2 shadow-sm sm:max-w-[78%] " + (milikku ? "rounded-br-sm bg-[#d9fdd3]" : "rounded-bl-sm bg-white")}>
+                  <p className="mb-1 text-xs font-black text-black/60">{room[m.dari]?.nama || m.dari} <span className="font-semibold">· Argumen {i + 1}</span></p>
+                  <p className="break-words whitespace-pre-wrap text-sm leading-relaxed text-black">{m.teks}</p>
+                  <p className="mt-1 text-right text-[10px] font-bold text-black/40">{milikku ? "TERKIRIM" : "MASUK"}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
       {giliranku && (
-        <div className="space-y-2">
+        <div className="panel space-y-2 p-3 sm:p-4">
+          <p className="label">GILIRANMU · TULIS ARGUMEN</p>
           <textarea
             className="isian"
             rows={3}
@@ -269,25 +280,34 @@ export default function Debat({ pick, setPick, Roster }) {
       )}
 
       {room?.p2 && !giliranku && room.pesan.length < room.total && (
-        <p className="balon text-center">
-          {room.status === "waiting" ? "Menunggu lawan..." : "Giliran lawan. Room diperbarui otomatis."}
-        </p>
+        <div className="panel p-3 text-center">
+          <p className="judul">{room.status === "waiting" ? "MENUNGGU LAWAN" : "GILIRAN LAWAN"}</p>
+          <p className="text-sm">Room diperbarui otomatis setiap beberapa detik.</p>
+        </div>
       )}
 
       {perluJuri && (
-        <button type="button" className="tombol w-full" disabled={sibuk} onClick={putuskan}>
-          {sibuk ? "Juri AI sedang menilai..." : "Minta putusan juri"}
-        </button>
+        <div className="panel flex items-center gap-3 p-4" aria-live="polite">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-black bg-red-600 text-2xl text-white">⚖</span>
+          <div className="min-w-0 flex-1">
+            <p className="judul text-xl">AI JUDGE</p>
+            <p className="text-sm">Semua argumen masuk. Juri sedang membandingkan bukti, konsistensi, dan win condition.</p>
+          </div>
+          <span className="animate-pulse text-xs font-black">MENILAI</span>
+        </div>
       )}
 
       {room?.putusan && (
-        <div className="panel dipilih p-4">
-          <p className="judul text-3xl">{room[room.putusan.pemenang]?.nama || room.putusan.pemenang} MENANG!</p>
-          <p className="my-2">{room.putusan.alasan}</p>
-          {[].concat(room.putusan.cek ?? []).map((c, i) => (
-            <p key={i} className="text-sm">• {c}</p>
-          ))}
-          {room.putusan.difficulty && <p className="mt-2 text-sm">Tingkat debat: {room.putusan.difficulty}</p>}
+        <div className="panel dipilih space-y-3 p-4 sm:p-5" aria-live="polite">
+          <div className="flex items-center gap-3">
+            <span className="grid size-12 place-items-center rounded-full border-2 border-black bg-red-600 text-2xl text-white">⚖</span>
+            <div><p className="label">HASIL RESMI · AI JUDGE</p><p className="judul text-2xl">{room[room.putusan.pemenang]?.nama || room.putusan.pemenang} MENANG!</p></div>
+          </div>
+          <div className="rounded-xl border-2 border-black/15 bg-white/70 p-3 text-sm leading-relaxed text-black">
+            <p className="mb-1 font-black">ALASAN KEPUTUSAN</p><p>{room.putusan.alasan}</p>
+          </div>
+          {Array.isArray(room.putusan.cek) && room.putusan.cek.length > 0 && <div className="space-y-2"><p className="label">RINCIAN PENILAIAN</p>{room.putusan.cek.map((c, i) => <p key={i} className="rounded-lg bg-black/5 p-2 text-sm">• {c}</p>)}</div>}
+          {room.putusan.difficulty && <p className="text-sm font-bold">Tingkat debat: {room.putusan.difficulty}</p>}
         </div>
       )}
 

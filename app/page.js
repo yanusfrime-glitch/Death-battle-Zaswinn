@@ -635,20 +635,12 @@ function Arena() {
     );
   else if (tab === "turnamen")
     isi = <section className="panel raster p-6 text-center"><h2 className="judul text-4xl">Mode Turnamen</h2><p className="balon mt-4">Segera hadir! TUNGGU YA!</p></section>;
-  
   else if (tab === "online")
     isi = <Online pick={p1} setPick={(v) => ubah("p1", v)} onHasil={(d) => { setResult(d); setTab("arena"); document.querySelector("main")?.scrollTo(0, 0); }} />;
   else if (tab === "room")
-    isi = (
-      <Debat
-        pick={p1}
-        setPick={(v) => ubah("p1", v)}
-        Roster={Roster}
-      />
-    );
+    isi = <Debat pick={p1} setPick={(v) => ubah("p1", v)} Roster={Roster} />;
   else if (result)
     isi = <Hasil key={result.story} result={result} ulang={() => setResult(null)} />;
-    
   else
     isi = (
       <>
@@ -688,7 +680,7 @@ function Arena() {
     <>
       <div className="flex h-dvh flex-col">
       <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="mx-auto max-w-md space-y-5 p-4 pb-8">
+        <div className={"mx-auto w-full space-y-5 p-3 pb-8 " + (tab === "room" ? "max-w-3xl" : "max-w-md") }>
         <header className="pr-16">
           <h1 aria-label="ZaswinDBA" className="logo judul text-5xl leading-none">
             {[..."ZaswinDBA"].map((h, i) => (
