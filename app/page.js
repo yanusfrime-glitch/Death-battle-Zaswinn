@@ -542,7 +542,7 @@ function Hasil({ result, ulang }) {
   );
 }
 
-const MENU = [["arena", "home", "Arena"], ["db", "swords", "DB!"], ["turnamen", "piala", "Turnamen"], ["online", "bot", "Online"]];
+const MENU = [["arena", "home", "Arena"], ["db", "swords", "Start DB"], ["turnamen", "piala", "Turnamen"], ["online", "bot", "Online"]];
 
 // penanda merah bisa ditahan lalu digeser dengan jari
 function NavGeser({ aktif, disabled, pilih }) {
@@ -605,19 +605,40 @@ function Arena() {
     else if (!p2.name) setAktif("p2");
   };
 
+  const konfirmasi = useRef(null);
+  const permintaan = useRef(null);
+  const siap = Boolean(p1.name.trim() && (challenge || p2.name.trim()));
+
+  useEffect(() => () => permintaan.current?.abort(), []);
+
+  function batal() {
+    permintaan.current?.abort();
+    permintaan.current = null;
+    setLoading(false);
+  }
+
   async function fight() {
+    if (!siap || permintaan.current) return;
+    konfirmasi.current.close();
+    const controller = new AbortController();
+    permintaan.current = controller;
     setTab("arena"); setResult(null);
-    if (!p1.name.trim() || (!challenge && !p2.name.trim())) return setError("Pilih dua petarung dulu, atau pencet Tantang AI!");
     setError(""); setStep(0); setLoading(true);
     try {
-      const res = await fetch("/api/battle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p1, p2, challenge }) });
+      const res = await fetch("/api/battle", { signal: controller.signal, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p1, p2, challenge }) });
       const data = await res.json().catch(() => ({ error: "Server kelamaan atau error. Coba lagi." }));
       if (!res.ok) throw new Error(data.error);
-      setResult(data); document.querySelector("main")?.scrollTo(0, 0);
+      if (!controller.signal.aborted) {
+        setResult(data);
+        document.querySelector("main")?.scrollTo(0, 0);
+      }
     } catch (e) {
-      setError(e.message || "Koneksi gagal. Coba lagi.");
+      if (!controller.signal.aborted) setError(e.message || "Koneksi gagal. Coba lagi.");
     } finally {
-      setLoading(false);
+      if (permintaan.current === controller) {
+        permintaan.current = null;
+        setLoading(false);
+      }
     }
   }
 
@@ -632,6 +653,7 @@ function Arena() {
         <Face name={p1.name.trim()} className="slam-l mx-auto size-36 border-4 border-black" />
         <p className="vs pulse-vs text-7xl">VS</p>
         <Face name={challenge ? "" : p2.name.trim()} className="slam-r mx-auto size-36 border-4 border-black" />
+        <button type="button" onClick={batal} className="tombol mx-auto w-full">Batalkan battle</button>
         <p className="balon">{STEPS[step]}</p>
       </section>
     );
@@ -695,7 +717,19 @@ function Arena() {
         </div>
         </div>
       </main>
-      <NavGeser aktif={loading || (result && tab === "arena") ? 1 : { arena: 0, turnamen: 2, online: 3 }[tab]} disabled={loading} pilih={(k) => (k === "db" ? fight() : setTab(k))} />
+      <NavGeser aktif={loading || (result && tab === "arena") ? 1 : { arena: 0, turnamen: 2, online: 3 }[tab]} disabled={loading} pilih={(k) => (k === "db" ? konfirmasi.current.showModal() : setTab(k))} />
+      <dialog ref={konfirmasi} aria-labelledby="judul-db" aria-describedby="detail-db"
+        className="panel m-auto w-10/12 max-w-sm space-y-4 p-5 text-center backdrop:bg-black/60">
+        <h2 id="judul-db" className="judul text-3xl">{siap ? "Mulai battle?" : "Petarung belum lengkap"}</h2>
+        <p id="detail-db" className="font-bold wrap-anywhere">
+          {siap ? <>{p1.name.trim()} <span className="judul text-xl text-merah">VS</span> {challenge ? "Pilihan AI" : p2.name.trim()}</> : "Pilih dua petarung atau pilih satu dan aktifkan Lawan AI."}
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" className="tombol" onClick={() => konfirmasi.current.close()}>Batal</button>
+          {siap ? <button type="button" className="tombol merah" onClick={fight}>Mulai battle</button> :
+            <button type="button" className="tombol merah" onClick={() => { konfirmasi.current.close(); setTab("arena"); setResult(null); }}>Pilih petarung</button>}
+        </div>
+      </dialog>
       </div>
     </>
   );
