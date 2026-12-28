@@ -265,6 +265,83 @@ function Roster({ aktif, onPilih }) {
   );
 }
 
+const VERSI = {
+  "Saitama": "Manga|Anime|Webcomic",
+  "Goku": "Z|Super Saiyan Blue|Ultra Instinct|GT",
+  "Vegeta": "Z|Super Saiyan Blue|Ultra Ego|GT",
+  "Naruto Uzumaki": "Part 1|Shippuden|Six Paths|Baryon Mode|Boruto",
+  "Sasuke Uchiha": "Part 1|Shippuden|Rinnegan|Boruto",
+  "Madara Uchiha": "Hidup|Edo Tensei|Six Paths",
+  "Itachi Uchiha": "Akatsuki|Edo Tensei",
+  "Monkey D. Luffy": "Pre timeskip|Gear 4|Gear 5",
+  "Roronoa Zoro": "Pre timeskip|Wano|Egghead",
+  "Ichigo Kurosaki": "Bankai|Mugetsu|TYBW True Bankai",
+  "Sousuke Aizen": "Soul Society|Hogyoku|TYBW",
+  "Gojo Satoru": "Remaja|Dewasa|Shinjuku",
+  "Ryomen Sukuna": "Di tubuh Yuji|Di tubuh Megumi|Heian",
+  "Tanjiro Kamado": "Awal cerita|Hashira Training|Infinity Castle|Raja Iblis",
+  "Muzan Kibutsuji": "Normal|Infinity Castle",
+  "Levi Ackerman": "Anime|Manga",
+  "Eren Yeager": "Attack Titan|War Hammer|Founding Titan",
+  "Light Yagami": "Dengan Death Note|Tanpa Death Note",
+  "Meliodas": "Normal|Assault Mode|Demon King",
+  "Asta": "Black Asta|Devil Union",
+  "Gon Freecss": "Normal|Gon dewasa",
+  "Killua Zoldyck": "Heavens Arena|Godspeed",
+  "Jotaro Kujo": "Part 3|Part 4|Part 6",
+  "Dio Brando": "Part 1|Part 3 The World|Over Heaven",
+  "Sung Jin-Woo": "E Rank|Shadow Monarch|Ragnarok",
+  "Rimuru Tempest": "Anime|Light Novel akhir|Web Novel akhir",
+  "Anos Voldigoad": "Anime|Light Novel|Web Novel",
+  "Ainz Ooal Gown": "Anime|Light Novel|Web Novel",
+  "Kirito": "SAO|ALO|Alicization",
+  "Subaru Natsuki": "Anime|Web Novel",
+  "Kazuma Satou": "Anime|Light Novel",
+  "Tatsuya Shiba": "Anime|Light Novel",
+  "Superman": "Post Crisis|New 52|Cosmic Armor|Prime One Million|DCEU",
+  "Batman": "Komik utama|Hellbat|Batman Who Laughs|DCEU",
+  "The Flash": "Barry Allen|Wally West|DCEU",
+  "Wonder Woman": "Post Crisis|New 52|DCEU",
+  "Thanos": "Komik|Infinity Gauntlet|MCU",
+  "Hulk": "Savage Hulk|World War Hulk|World Breaker|Immortal Hulk|MCU",
+  "Thor": "Komik|Rune King|King Thor|MCU",
+  "Iron Man": "Komik|Hulkbuster|Endgame MCU",
+  "Spider-Man": "Peter Parker 616|Symbiote|Superior|MCU",
+  "Doctor Strange": "Komik|Sorcerer Supreme|MCU",
+  "Wolverine": "Komik|Old Man Logan|Film",
+  "Deadpool": "Komik|Film",
+  "Kratos": "Saga Yunani|God of War 2018|Ragnarok",
+  "Doom Slayer": "Doom 2016|Doom Eternal|The Dark Ages",
+  "Dante": "DMC 3|DMC 5|Sin Devil Trigger",
+  "Vergil": "DMC 3|Nelo Angelo|DMC 5",
+  "Sonic": "Game|Super Sonic|Archie Comics|Film",
+  "Mario": "Game utama|Power-up|Film",
+  "Link": "Ocarina of Time|Breath of the Wild|Tears of the Kingdom",
+  "Sephiroth": "Final Fantasy VII|Safer Sephiroth|Remake",
+  "SCP-682": "SCP asli|Extended Canon|SCP-6820",
+  "SCP-173": "SCP asli|Tale",
+  "Sun Wukong": "Journey to the West|Versi Buddha",
+  "Zeus": "Mitologi Yunani|Theogony",
+  "Hercules": "Mitologi Yunani|Setelah jadi dewa",
+  "Godzilla": "Showa|Heisei|Earth|MonsterVerse"
+};
+
+function PilihVersi({ name, value, onPick }) {
+  if (!name) return null;
+  const list = ["", ...(VERSI[name]?.split("|") ?? [])];
+  return (
+    <section className="cair space-y-2 p-4">
+      <p className="label">VERSI {name}</p>
+      <div className="flex gap-2 overflow-x-auto px-1 py-2">
+        {list.map((v) => (
+          <button type="button" key={v} aria-pressed={value === v} onClick={() => onPick(v)} className="chip tekan">{v || "Versi umum"}</button>
+        ))}
+      </div>
+      {!VERSI[name] && <p className="text-sm">Ketik versinya sendiri di kolom Versi.</p>}
+    </section>
+  );
+}
+
 function Online({ pick, setPick, onHasil }) {
   const [nama, setNama] = useState("");
   const [kode, setKode] = useState(() => new URLSearchParams(location.search).get("room") ?? "");
@@ -323,6 +400,7 @@ function Online({ pick, setPick, onHasil }) {
       <h2 className="judul text-3xl">Lawan Online</h2>
       <input className="isian" placeholder="Nama kamu" maxLength={20} value={nama} onChange={(e) => setNama(e.target.value)} />
       <Roster aktif={pick.name} onPilih={(n) => setPick({ name: n, version: "" })} />
+      <PilihVersi name={pick.name} value={pick.version} onPick={(v) => setPick({ ...pick, version: v })} />
       <button className="tombol merah w-full" disabled={sibuk} onClick={() => masuk("cari")}><Icon n="swords" />Cari lawan acak</button>
       <button className="tombol w-full" disabled={sibuk} onClick={() => masuk("buat")}><Icon n="home" />Buat room</button>
       <div className="flex gap-2">
@@ -583,6 +661,7 @@ function Arena() {
           <button type="button" aria-pressed={versi} className={"tombol !text-base " + (versi ? "merah" : "")} onClick={() => setVersi(!versi)}>Versi</button>
         </div>
         {error && <p role="alert" className="balon text-merah">{error}</p>}
+        {!(aktif === "p2" && challenge) && <PilihVersi name={pemain[aktif].name} value={pemain[aktif].version} onPick={(v) => ubah(aktif, { ...pemain[aktif], version: v })} />}
         <section className="panel p-2">
           <p className="label">PILIH UNTUK {SIDE[aktif]}</p>
           <Roster aktif={pemain[aktif].name} onPilih={pilih} />
