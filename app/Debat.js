@@ -218,17 +218,26 @@ export default function Debat({ pick, setPick, Roster }) {
         {room && (
           <div className="grid w-full grid-cols-2 gap-2">
             {["p1", "p2"].map((s) => room[s] ? (
-              <button type="button" key={s} className="tombol !text-left !text-sm" disabled={sibuk} onClick={() => lihatInfo(room[s])}>
+              <button type="button" key={s} className="tombol !flex !min-w-0 !flex-col !items-start !text-left !text-sm" disabled={sibuk} onClick={() => lihatInfo(room[s])}>
                 <span className="block text-xs opacity-70">{s === "p1" ? "PEMAIN 1" : "PEMAIN 2"}</span>
-                <span className="block truncate">{room[s].nama}</span>
-                <span className="block truncate text-xs opacity-75">{room[s].char} · info ⓘ</span>
+                <span className="block w-full break-words">{room[s].nama}</span>
+                <span className="block w-full break-words text-xs opacity-75">{room[s].char} · info ⓘ</span>
               </button>
             ) : <p key={s} className="rounded-xl border-2 border-dashed border-black/30 p-3 text-center text-sm font-bold">Menunggu pemain...</p>)}
           </div>
         )}
       </div>
 
-      {info && <button type="button" className="panel p-3 text-left" onClick={() => setInfo("")}>{info} <span className="float-right font-black">×</span></button>}
+      {info && (
+        <div className="panel space-y-2 p-3 text-left">
+          {/* bersihkan tanda markdown dan pecah jadi poin */}
+          <div className="max-h-64 overflow-y-auto whitespace-pre-line text-sm leading-relaxed">
+            {info.replace(/\*+|^#+\s*/gm, "").replace(/\s+(?=\d\.\s)/g, "\n\n").replace(/\s+(?=(Feat|Kemampuan|Kelemahan|Tier|Kekuatan|Kecepatan|Daya tahan)[^.:\n]{0,20}:)/g, "\n\n")}
+          </div>
+          <p className="text-xs opacity-70">Info dari AI, bisa salah. Cek lagi sebelum dipakai debat.</p>
+          <button type="button" className="tombol w-full" onClick={() => setInfo("")}>× Tutup info</button>
+        </div>
+      )}
 
       <div className="overflow-hidden rounded-2xl border-[3px] border-black bg-[#efe9df] p-3 shadow-[4px_4px_0_#111] sm:p-5">
         <div className="mb-3 flex items-center justify-between border-b border-black/10 pb-2 text-xs font-black tracking-wider text-black/60">
