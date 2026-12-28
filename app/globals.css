@@ -16,9 +16,16 @@ body::before { content: ""; position: fixed; inset: -20vh 0; z-index: -1; backgr
 .balon { border: 3px solid #111; border-radius: 1.5rem; background: #fff; padding: .6rem 1rem; text-align: center; font-weight: 700; }
 .tombol { position: relative; display: flex; align-items: center; justify-content: center; gap: .4rem; border: 3px solid #111; border-radius: .7rem; background: #fff; color: #111; padding: .6rem; box-shadow: 3px 3px 0 #111; font-family: var(--f-display); font-size: 1.15rem; }
 .tombol.merah { background: #e8192c; color: #fff; }
-.tombol, .tekan { transition: transform .15s ease, box-shadow .15s ease; cursor: pointer; }
-.tombol:hover, .tekan:hover { transform: translateY(-2px); }
-.tombol:active, .tekan:active { transform: scale(.94); }
+:root { --halus: cubic-bezier(.22, 1, .36, 1); }
+.panel { transition: box-shadow 180ms ease-out; }
+.tombol, .tekan, .chip {
+  transition: transform 220ms var(--halus), background-color 160ms, color 160ms, border-color 160ms;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.tombol, .tekan):enabled:hover:not(:active) { transform: translateY(-2px); }
+}
+:is(.tombol, .tekan, .chip):enabled:active { transform: scale(.97); transition-duration: 80ms; }
 .sfx { position: absolute; right: -4px; top: -12px; rotate: 12deg; color: #e8192c; font-size: .9rem; -webkit-text-stroke: 3px #fff; paint-order: stroke fill; opacity: 0; transition: opacity .2s; }
 .tombol:active .sfx, .tombol:hover .sfx { opacity: 1; }
 .slam-l { animation: l .5s cubic-bezier(.2,1.4,.4,1) both; }
@@ -27,17 +34,23 @@ body::before { content: ""; position: fixed; inset: -20vh 0; z-index: -1; backgr
 @keyframes l { from { transform: translateX(-60%); opacity: 0 } }
 @keyframes r { from { transform: translateX(60%); opacity: 0 } }
 @keyframes p { to { scale: 1.07; rotate: -2deg } }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-.geser { transition: transform .4s cubic-bezier(.3,1.4,.5,1); }
+.geser { transition: transform 300ms var(--halus); }
+.layar { animation: masuk 300ms var(--halus); }
+.layar [role="alert"], .layar .isian + .isian { animation: masuk 200ms var(--halus); }
+@keyframes masuk { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  :is(.tombol, .tekan, .chip):enabled:is(:active, :hover) { transform: none; }
+}
 
 .logo { display: inline-flex; text-shadow: 3px 3px 0 #0003; }
 .logo span { display: inline-block; animation: huruf .6s calc(var(--i) * .07s) cubic-bezier(.2,1.5,.4,1) backwards, ombak 5s calc(1.5s + var(--i) * .08s) ease-in-out infinite; }
 .tebasan { height: 5px; margin-top: 4px; width: 13rem; background: linear-gradient(90deg, #111 55%, #e8192c 55%, #e8192c); clip-path: polygon(0 40%, 100% 0, 96% 100%, 0 70%); animation: tebas .7s .7s ease-out backwards; transform-origin: left; }
-.subjudul { margin-top: 4px; font-size: .95rem; letter-spacing: .35em; animation: muncul 1s 1.1s ease backwards; }
+.subjudul { margin-top: 4px; font-size: .95rem; letter-spacing: .35em; animation: muncul .45s .65s var(--halus) backwards; }
 @keyframes huruf { from { opacity: 0; transform: translateY(-24px) rotate(-18deg) scale(1.6); } }
 @keyframes ombak { 0%, 14%, 100% { translate: 0 0; } 7% { translate: 0 -6px; } }
 @keyframes tebas { from { transform: scaleX(0); } }
-@keyframes muncul { from { opacity: 0; letter-spacing: .8em; } }
+@keyframes muncul { from { opacity: 0; transform: translateY(5px); } }
 
 .cair { position: relative; isolation: isolate; border: 2px solid #111; border-radius: 28px; background: linear-gradient(135deg, #ffffffb0, #ffffff40 45%, #ffffff85); backdrop-filter: blur(10px) saturate(1.8); box-shadow: inset 2px 3px 6px #fff, inset -4px -8px 16px #e8192c30, 0 8px 22px #0003; animation: cair 9s ease-in-out infinite; }
 .cair::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: linear-gradient(105deg, #0000 35%, #ffffffd0 48%, #0000 60%) 0 0 / 260% 100%; animation: kilau 6s linear infinite; }

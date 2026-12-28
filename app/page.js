@@ -150,15 +150,17 @@ function Efek() {
   useEffect(() => {
     try { bisu.current = localStorage.getItem("mute") === "1"; setMute(bisu.current); } catch {}
     const kanvas = ref.current, c = kanvas.getContext("2d");
-    const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tenang = matchMedia("(prefers-reduced-motion: reduce)");
     let bintik = [], id = 0, penuh = false;
-    const gambar = () => {
+    const gambar = (waktu) => {
       c.clearRect(0, 0, kanvas.width, kanvas.height);
-            bintik = bintik.filter((p) => (p.umur -= 0.025) > 0);
+      bintik = tenang.matches ? [] : bintik.filter((p) => waktu - p.mulai < 600);
       for (const p of bintik) {
-        p.vy += 0.18; p.x += p.vx; p.y += p.vy;
-        c.globalAlpha = p.umur; c.fillStyle = p.warna;
-        c.beginPath(); c.arc(p.x, p.y, 3 * p.umur + 1, 0, 7); c.fill();
+        const t = Math.max(0, waktu - p.mulai) / 600;
+        const x = p.x + p.vx * t;
+        const y = p.y + p.vy * t + 120 * t * t;
+        c.globalAlpha = 1 - t; c.fillStyle = p.warna;
+        c.beginPath(); c.arc(x, y, 4 - 3 * t, 0, Math.PI * 2); c.fill();
       }
       id = bintik.length ? requestAnimationFrame(gambar) : 0;
     };
@@ -183,11 +185,16 @@ function Efek() {
       if (!b) return;
       if (!penuh) { penuh = true; document.documentElement.requestFullscreen?.().catch(() => {}); }
       bunyi();
-      if (tenang) return;
-      const r = b.getBoundingClientRect();
-      const x = e.clientX || r.x + r.width / 2, y = e.clientY || r.y + r.height / 2;
-      kanvas.width = innerWidth; kanvas.height = innerHeight;
-      for (let i = 0; i < 18; i++) bintik.push({ x, y, umur: 1, vx: (Math.random() - 0.5) * 8, vy: Math.random() * -7, warna: i % 2 ? "#111" : "#e8192c" });
+      if (tenang.matches) return;
+      let { clientX: x, clientY: y } = e;
+      if (!e.detail) {
+        const r = b.getBoundingClientRect();
+        x = r.x + r.width / 2; y = r.y + r.height / 2;
+      }
+      if (kanvas.width !== innerWidth) kanvas.width = innerWidth;
+      if (kanvas.height !== innerHeight) kanvas.height = innerHeight;
+      const mulai = performance.now();
+      for (let i = 0; i < 18; i++) bintik.push({ x, y, mulai, vx: (Math.random() - 0.5) * 280, vy: Math.random() * -245, warna: i % 2 ? "#111" : "#e8192c" });
       if (!id) id = requestAnimationFrame(gambar);
     };
     document.addEventListener("click", klik, true);
@@ -683,7 +690,9 @@ function Arena() {
           <div aria-hidden="true" className="tebasan" />
           <p className="subjudul judul">Death Battle Arena</p>
         </header>
-        {isi}
+        <div key={loading ? "loading" : tab === "arena" && result ? "hasil" : tab} className="layar space-y-5">
+          {isi}
+        </div>
         </div>
       </main>
       <NavGeser aktif={loading || (result && tab === "arena") ? 1 : { arena: 0, turnamen: 2, online: 3 }[tab]} disabled={loading} pilih={(k) => (k === "db" ? fight() : setTab(k))} />
