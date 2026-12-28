@@ -10,14 +10,12 @@ const KATEGORI = {
 };
 const ROSTER = Object.values(KATEGORI).flat();
 const STEPS = ["Menganalisis data VS Battles Wiki...", "Menghitung kecepatan dan Tier...", "Membandingkan kemampuan...", "Mensimulasikan pertarungan..."];
-// Foto: public/foto, lalu AniList, lalu Wikipedia, lalu huruf awal
 const BUKAN_ANIME = [...KATEGORI.Komik, ...KATEGORI.Game, ...KATEGORI.Lainnya];
 const cache = new Map();
 const norm = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
 
 const JUDUL_WIKI = { Kratos: "Kratos (God of War)", "Doom Slayer": "Doomguy", Superman: "Superman", Batman: "Batman", "The Flash": "Flash (DC Comics character)", "Wonder Woman": "Wonder Woman", Thanos: "Thanos", Hulk: "Hulk", Thor: "Thor (Marvel Comics)", "Iron Man": "Iron Man", "Spider-Man": "Spider-Man", "Doctor Strange": "Doctor Strange", Wolverine: "Wolverine (character)", Deadpool: "Deadpool", Dante: "Dante (Devil May Cry)", Vergil: "Vergil (Devil May Cry)", Sonic: "Sonic the Hedgehog (character)", Mario: "Mario", Link: "Link (The Legend of Zelda)", Sephiroth: "Sephiroth (Final Fantasy)", Godzilla: "Godzilla" };
 
-// gabungkan banyak nama dalam satu permintaan supaya tidak kena batas AniList
 let antrean = [], jadwal;
 function anilist(name) {
   return new Promise((selesai) => {
@@ -49,7 +47,6 @@ async function kirimAntrean() {
   }
 }
 
-// karakter yang namanya tidak ketemu lewat pencarian biasa: cari di daftar tokoh serinya
 const SERI = {
   "Ryomen Sukuna": ["Jujutsu Kaisen", "sukuna"],
   "Tanjiro Kamado": ["Kimetsu no Yaiba", "tanjir"],
@@ -78,7 +75,6 @@ async function dariSeri(name) {
 }
 
 async function cariFoto(name) {
-  // foto sendiri di public/foto menang duluan, mis. sung-jin-woo.jpg
   const lokal = `/foto/${norm(name).trim().replace(/ +/g, "-")}.jpg`;
   try {
     if ((await fetch(lokal, { method: "HEAD" })).ok) return lokal;
@@ -98,7 +94,6 @@ async function cariFoto(name) {
   }
 }
 
-// ikon garis ala Lucide
 const PATH = {
   home: "M3 11 12 3l9 8M5 10v11h14V10",
   piala: "M8 3h8v7a4 4 0 0 1-8 0zM8 5H4a4 4 0 0 0 4 5M16 5h4a4 4 0 0 1-4 5M12 14v4M8 21h8",
@@ -141,7 +136,6 @@ function Face({ name, className }) {
   );
 }
 
-// partikel + suara untuk semua tombol
 function Efek() {
   const ref = useRef(null);
   const audio = useRef(null);
@@ -150,17 +144,15 @@ function Efek() {
   useEffect(() => {
     try { bisu.current = localStorage.getItem("mute") === "1"; setMute(bisu.current); } catch {}
     const kanvas = ref.current, c = kanvas.getContext("2d");
-    const tenang = matchMedia("(prefers-reduced-motion: reduce)");
+    const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let bintik = [], id = 0, penuh = false;
-    const gambar = (waktu) => {
+    const gambar = () => {
       c.clearRect(0, 0, kanvas.width, kanvas.height);
-      bintik = tenang.matches ? [] : bintik.filter((p) => waktu - p.mulai < 600);
+      bintik = bintik.filter((p) => (p.umur -= 0.025) > 0);
       for (const p of bintik) {
-        const t = Math.max(0, waktu - p.mulai) / 600;
-        const x = p.x + p.vx * t;
-        const y = p.y + p.vy * t + 120 * t * t;
-        c.globalAlpha = 1 - t; c.fillStyle = p.warna;
-        c.beginPath(); c.arc(x, y, 4 - 3 * t, 0, Math.PI * 2); c.fill();
+        p.vy += 0.18; p.x += p.vx; p.y += p.vy;
+        c.globalAlpha = p.umur; c.fillStyle = p.warna;
+        c.beginPath(); c.arc(p.x, p.y, 3 * p.umur + 1, 0, 7); c.fill();
       }
       id = bintik.length ? requestAnimationFrame(gambar) : 0;
     };
@@ -174,27 +166,21 @@ function Efek() {
         o.frequency.value = nada * k;
         g.gain.setValueAtTime(0.6 / k, a.currentTime);
         g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.25);
-        const batas = a.createDynamicsCompressor(); // cegah suara pecah
+        const batas = a.createDynamicsCompressor();
         o.connect(g).connect(batas).connect(a.destination);
         o.start(); o.stop(a.currentTime + 0.25);
       });
     };
-    // "click" dipakai agar menggeser layar tidak ikut memicu efek
     const klik = (e) => {
       const b = e.target.closest("button");
       if (!b) return;
       if (!penuh) { penuh = true; document.documentElement.requestFullscreen?.().catch(() => {}); }
       bunyi();
-      if (tenang.matches) return;
-      let { clientX: x, clientY: y } = e;
-      if (!e.detail) {
-        const r = b.getBoundingClientRect();
-        x = r.x + r.width / 2; y = r.y + r.height / 2;
-      }
-      if (kanvas.width !== innerWidth) kanvas.width = innerWidth;
-      if (kanvas.height !== innerHeight) kanvas.height = innerHeight;
-      const mulai = performance.now();
-      for (let i = 0; i < 18; i++) bintik.push({ x, y, mulai, vx: (Math.random() - 0.5) * 280, vy: Math.random() * -245, warna: i % 2 ? "#111" : "#e8192c" });
+      if (tenang) return;
+      const r = b.getBoundingClientRect();
+      const x = e.clientX || r.x + r.width / 2, y = e.clientY || r.y + r.height / 2;
+      kanvas.width = innerWidth; kanvas.height = innerHeight;
+      for (let i = 0; i < 18; i++) bintik.push({ x, y, umur: 1, vx: (Math.random() - 0.5) * 8, vy: Math.random() * -7, warna: i % 2 ? "#111" : "#e8192c" });
       if (!id) id = requestAnimationFrame(gambar);
     };
     document.addEventListener("click", klik, true);
@@ -218,26 +204,6 @@ const SIDE = { p1: "PLAYER 1", p2: "PLAYER 2" };
 const empty = { name: "", version: "" };
 const acak = (lain) => { const l = ROSTER.filter((n) => n !== lain); return l[Math.floor(Math.random() * l.length)]; };
 
-function Stats({ label, f }) {
-  return (
-    <article className="panel p-4">
-      <p className="label">{label}</p>
-      <h3 className="judul text-3xl">{f.name}</h3>
-      <dl className="my-2 space-y-1">
-        {[["Versi", f.version], ["Tier", f.tier], ["Serangan", f.attack], ["Kecepatan", f.speed], ["Daya tahan", f.durability], ["Kemampuan", f.abilities?.join(", ")]].map(([k, v]) => (
-          <div key={k}><dt className="inline font-bold">{k}: </dt><dd className="inline">{v}</dd></div>
-        ))}
-      </dl>
-      {Object.entries(f.scores ?? {}).map(([k, v]) => (
-        <div key={k} className="mt-2 text-sm font-bold">
-          <div className="flex justify-between"><span>{k}</span><span>{v}</span></div>
-          <div className="h-3 border-2 border-black"><div className="h-full bg-merah" style={{ width: `${Math.min(100, Math.max(0, Number(v) || 0))}%` }} /></div>
-        </div>
-      ))}
-    </article>
-  );
-}
-
 const panggilRoom = async (body) => {
   const res = await fetch("/api/room", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const d = await res.json().catch(() => ({ error: "Server error. Coba lagi." }));
@@ -251,24 +217,24 @@ function Roster({ aktif, onPilih }) {
   const q = cari.trim().toLowerCase();
   const daftar = q ? ROSTER.filter((n) => n.toLowerCase().includes(q)) : KATEGORI[kat];
   return (
-    <div className="space-y-2">
-      <input className="isian" type="search" aria-label="Cari karakter" placeholder={`Cari dari ${ROSTER.length} karakter...`} value={cari} onChange={(e) => { setCari(e.target.value); }} />
-      <div className="flex gap-2 overflow-x-auto pb-2">
+    <div className="space-y-2.5">
+      <input className="isian" type="search" aria-label="Cari karakter" placeholder={`Cari dari ${ROSTER.length} karakter...`} value={cari} onChange={(e) => setCari(e.target.value)} />
+      <div className="gulung flex gap-2 overflow-x-auto pb-1.5">
         {Object.keys(KATEGORI).map((k) => (
-          <button type="button" key={k} aria-pressed={!q && kat === k} onClick={() => { setKat(k); setCari(""); }} className={"tombol shrink-0 !py-1 !text-base " + (!q && kat === k ? "merah" : "")}>{k}</button>
+          <button type="button" key={k} aria-pressed={!q && kat === k} onClick={() => { setKat(k); setCari(""); }} className={"tombol shrink-0 !py-1.5 !text-sm " + (!q && kat === k ? "merah" : "")}>{k}</button>
         ))}
       </div>
-      <div key={q || kat} className="grid snap-x grid-flow-col grid-rows-2 auto-cols-[23%] gap-2 overflow-x-auto pb-2">
+      <div key={q || kat} className="gulung grid snap-x grid-flow-col grid-rows-2 auto-cols-[27%] gap-2.5 overflow-x-auto pb-2">
         {daftar.map((n) => (
-          <button type="button" key={n} onClick={() => onPilih(n)} aria-pressed={aktif === n} className={"tekan snap-start border-[3px] text-[11px] font-bold " + (aktif === n ? "border-merah" : "border-black")}>
+          <button type="button" key={n} onClick={() => onPilih(n)} aria-pressed={aktif === n} className={"tekan snap-start overflow-hidden rounded-md border-[3px] bg-white text-[11px] font-bold " + (aktif === n ? "border-merah shadow-[3px_3px_0_#e8192c]" : "border-black")}>
             <Face name={n} className="aspect-square w-full" />
-            <span className="block truncate px-1">{n}</span>
+            <span className="block truncate bg-white px-1 py-1 text-center leading-tight">{n}</span>
           </button>
         ))}
       </div>
-      {daftar.length > 8 && <p className="text-center text-sm font-bold">◀ geser buat lihat {daftar.length} karakter ▶</p>}
+      {daftar.length > 8 && <p className="text-center text-xs font-bold tracking-wide text-black/75">◀ geser • {daftar.length} karakter ▶</p>}
       {!daftar.length && <p className="balon">Ga ada di daftar. Ketik aja namanya di kolom Nama.</p>}
-          </div>
+    </div>
   );
 }
 
@@ -337,9 +303,9 @@ function PilihVersi({ name, value, onPick }) {
   if (!name) return null;
   const list = ["", ...(VERSI[name]?.split("|") ?? [])];
   return (
-    <section className="cair space-y-2 p-4">
+    <section className="cair space-y-2 p-3.5">
       <p className="label">VERSI {name}</p>
-      <div className="flex gap-2 overflow-x-auto px-1 py-2">
+      <div className="gulung flex gap-2 overflow-x-auto pb-1.5 pr-4">
         {list.map((v) => (
           <button type="button" key={v} aria-pressed={value === v} onClick={() => onPick(v)} className="chip tekan">{v || "Versi umum"}</button>
         ))}
@@ -393,8 +359,8 @@ function Online({ pick, setPick, onHasil }) {
 
   if (room)
     return (
-      <section className="panel raster space-y-3 p-5 text-center" aria-live="polite">
-        <Face name={pick.name} className="mx-auto size-32 border-4 border-black" />
+      <section className="panel raster space-y-3.5 p-5 text-center" aria-live="polite">
+        <Face name={pick.name} className="mx-auto size-32 rounded-lg border-4 border-black" />
         <p className="judul text-4xl">ROOM {room.kode}</p>
         <p className="balon">{pesan || "Menyambung..."}</p>
         {room.host && <button className="tombol merah w-full" onClick={ajak}><Icon n="swords" />Ajak teman</button>}
@@ -403,16 +369,18 @@ function Online({ pick, setPick, onHasil }) {
     );
 
   return (
-    <section className="panel space-y-3 p-3">
+    <section className="panel space-y-3.5 p-3.5">
       <h2 className="judul text-3xl">Lawan Online</h2>
       <input className="isian" placeholder="Nama kamu" maxLength={20} value={nama} onChange={(e) => setNama(e.target.value)} />
       <Roster aktif={pick.name} onPilih={(n) => setPick({ name: n, version: "" })} />
       <PilihVersi name={pick.name} value={pick.version} onPick={(v) => setPick({ ...pick, version: v })} />
-      <button className="tombol merah w-full" disabled={sibuk} onClick={() => masuk("cari")}><Icon n="swords" />Cari lawan acak</button>
-      <button className="tombol w-full" disabled={sibuk} onClick={() => masuk("buat")}><Icon n="home" />Buat room</button>
-      <div className="flex gap-2">
-        <input className="isian uppercase" placeholder="Kode room" maxLength={6} value={kode} onChange={(e) => setKode(e.target.value)} />
-        <button className="tombol" disabled={sibuk} onClick={() => masuk("gabung")}>Gabung</button>
+      <div className="space-y-2.5 border-t-2 border-black/15 pt-3">
+        <button className="tombol merah w-full" disabled={sibuk} onClick={() => masuk("cari")}><Icon n="swords" />Cari lawan acak</button>
+        <button className="tombol w-full" disabled={sibuk} onClick={() => masuk("buat")}><Icon n="home" />Buat room</button>
+        <div className="flex gap-2">
+          <input className="isian uppercase" placeholder="Kode room" maxLength={6} value={kode} onChange={(e) => setKode(e.target.value)} />
+          <button className="tombol shrink-0" disabled={sibuk} onClick={() => masuk("gabung")}>Gabung</button>
+        </div>
       </div>
       {pesan && <p role="alert" className="balon text-merah">{pesan}</p>}
     </section>
@@ -447,17 +415,17 @@ function Protes({ hasil }) {
       <h2 className="judul text-3xl">Protes penonton!</h2>
       <input className="isian" placeholder="Nama kamu" maxLength={20} value={nama} onChange={(e) => setNama(e.target.value)} />
       <textarea className="isian" rows={3} maxLength={400} placeholder="Kok bisa dia kalah? Tulis argumenmu..." value={teks} onChange={(e) => setTeks(e.target.value)} />
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <button type="button" className="tombol merah" disabled={sibuk} onClick={() => kirim("banding")}><Icon n="swords" />Banding</button>
         <button type="button" className="tombol" disabled={sibuk} onClick={() => kirim("komentar")}>Komentar</button>
       </div>
       {sibuk && <p className="balon">Sebentar...</p>}
       {pesan && <p role="alert" className="balon text-merah">{pesan}</p>}
       {wasit && (
-        <div className="raster border-[3px] border-black p-3">
+        <div className="raster space-y-2 rounded-md border-[3px] border-black p-3">
           <p className="label">WASIT AI MENJAWAB</p>
           <p className="whitespace-pre-line">{wasit.jawaban}</p>
-          {wasit.sumber.map((s, i) => <a key={i} href={s.uri} target="_blank" rel="noreferrer" className="mr-3 text-sm underline">{s.title}</a>)}
+          {wasit.sumber?.map((s, i) => <a key={i} href={s.uri} target="_blank" rel="noreferrer" className="mr-3 text-sm underline">{s.title}</a>)}
           {wasit.saran && <iframe title="Saran Google Search" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={`<base target="_blank">${wasit.saran}`} className="h-16 w-full" />}
         </div>
       )}
@@ -474,32 +442,32 @@ function Hasil({ result, ulang }) {
   const angka = (v) => Math.min(100, Math.max(0, Number(v) || 0));
   return (
     <>
-      <div className="sticky top-0 z-30 grid grid-cols-4 gap-1 bg-[#f4f1ea] py-2">
+      <div className="sticky top-0 z-30 grid grid-cols-4 gap-1.5 border-b-2 border-black/15 bg-[#f4f1ea]/95 py-2 backdrop-blur-sm">
         {["Pemenang", "Statistik", "Cerita", "Protes"].map((t) => (
-          <button type="button" key={t} aria-pressed={tab === t} onClick={() => buka(t)} className={"tombol !px-0 !text-base " + (tab === t ? "merah" : "")}>{t}</button>
+          <button type="button" key={t} aria-pressed={tab === t} onClick={() => buka(t)} className={"tombol !px-1 !text-sm " + (tab === t ? "merah" : "")}>{t}</button>
         ))}
       </div>
 
       {tab === "Pemenang" && (
         <>
-          <section className="panel raster p-4 text-center">
+          <section className="panel raster space-y-2 p-4 text-center">
             <h2 className="vs text-4xl">THE VERDICT</h2>
-            <Face name={win.name} className="winner mx-auto my-3 size-40 border-4 border-black" />
+            <Face name={win.name} className="winner mx-auto my-3 size-40 rounded-lg border-4 border-black" />
             <p className="judul text-4xl text-merah">{win.name} MENANG!</p>
             <p className="font-bold">Kesulitan: {result.difficulty}</p>
           </section>
           {[["Alasan menang", result.winReasons], ["Alasan lawan kalah", result.loseReasons]].map(([j, l]) => (
-            <section key={j} className="panel p-3"><h3 className="judul text-2xl">{j}</h3><ul className="list-disc pl-5">{l?.map((r, i) => <li key={i}>{r}</li>)}</ul></section>
+            <section key={j} className="panel p-3.5"><h3 className="judul text-2xl">{j}</h3><ul className="mt-1.5 list-disc space-y-1 pl-5">{l?.map((r, i) => <li key={i}>{r}</li>)}</ul></section>
           ))}
           <button type="button" className="tombol merah w-full" onClick={() => buka("Protes")}>Ga setuju? Protes!</button>
         </>
       )}
 
       {tab === "Statistik" && (
-        <section className="panel space-y-3 p-3 text-sm">
+        <section className="panel space-y-3.5 p-3.5 text-sm">
           <div className="grid grid-cols-2 gap-3 text-center">
             {[p1, p2].map((f, i) => (
-              <div key={i}><Face name={f.name} className="mx-auto size-20 border-[3px] border-black" /><p className="judul text-xl">{f.name}</p></div>
+              <div key={i}><Face name={f.name} className="mx-auto size-20 rounded-md border-[3px] border-black" /><p className="judul mt-1 text-xl">{f.name}</p></div>
             ))}
           </div>
           {Object.keys(p1.scores ?? {}).map((k) => (
@@ -507,7 +475,7 @@ function Hasil({ result, ulang }) {
               <p className="label text-center">{k}</p>
               <div className="grid grid-cols-2 gap-1">
                 {[p1, p2].map((f, i) => (
-                  <div key={i} className={"flex h-5 border-2 border-black " + (i ? "" : "justify-end")}>
+                  <div key={i} className={"flex h-5 overflow-hidden border-2 border-black " + (i ? "" : "justify-end")}>
                     <div className={i ? "bg-black" : "bg-merah"} style={{ width: `${angka(f.scores?.[k])}%` }} />
                   </div>
                 ))}
@@ -516,7 +484,7 @@ function Hasil({ result, ulang }) {
             </div>
           ))}
           {[["Versi", "version"], ["Tier", "tier"], ["Serangan", "attack"], ["Kecepatan", "speed"], ["Daya tahan", "durability"], ["Kemampuan", "abilities"]].map(([label, k]) => (
-            <div key={k} className="border-t-2 border-black pt-1">
+            <div key={k} className="border-t-2 border-black pt-1.5">
               <p className="label text-center">{label}</p>
               <div className="grid grid-cols-2 gap-3 break-words">
                 <p>{[].concat(p1[k] ?? "").join(", ")}</p>
@@ -534,7 +502,6 @@ function Hasil({ result, ulang }) {
         </section>
       )}
 
-      {/* tetap terpasang supaya jawaban wasit tidak hilang saat pindah tab */}
       <div hidden={tab !== "Protes"}><Protes hasil={result} /></div>
       {result.suggestions && <iframe title="Saran Google Search" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={`<base target="_blank">${result.suggestions}`} className="h-16 w-full" />}
       <button type="button" className="tombol w-full" onClick={ulang}><Icon n="redo" />Main lagi</button>
@@ -542,80 +509,35 @@ function Hasil({ result, ulang }) {
   );
 }
 
-const MENU = [["arena", "home", "Arena"], ["db", "swords", "Start DB"], ["turnamen", "piala", "Turnamen"], ["online", "bot", "Online"]];
+const MENU = [["arena", "home", "Arena"], ["db", "swords", "DB!"], ["turnamen", "piala", "Turnamen"], ["online", "bot", "Online"]];
 
-// penanda merah bisa ditahan lalu digeser dengan jari
 function NavGeser({ aktif, disabled, pilih }) {
-  const penanda = useRef(null);
-  const gerak = useRef(null);
-  const abaikanKlik = useRef(false);
-  const [sorot, setSorot] = useState(null);
-
-  function mulai(e) {
-    if (disabled || !e.isPrimary || e.button !== 0 || gerak.current) return;
-    abaikanKlik.current = false;
-    const tombol = e.target.closest('button');
-    if (!tombol) return;
-    const { left, width } = e.currentTarget.getBoundingClientRect();
-    const langkah = width / MENU.length;
-    const pusat = left + (aktif + 0.5) * langkah;
-    const offset = Math.abs(e.clientX - pusat) <= langkah / 2 ? e.clientX - pusat : 0;
-    gerak.current = { id: e.pointerId, x: e.clientX, left, langkah, offset, indeks: aktif };
-    tombol.setPointerCapture(e.pointerId);
-  }
-
-  function posisi(g, x) {
-    const nilai = (x - g.left - g.offset) / g.langkah - 0.5;
-    return Math.max(0, Math.min(MENU.length - 1, nilai));
-  }
-
-  function geser(e) {
-    const g = gerak.current;
-    if (!g || g.id !== e.pointerId || disabled) return;
-    if (!g.bergerak) {
-      g.bergerak = true;
-      penanda.current.dataset.drag = '';
-    }
-    const nilai = posisi(g, e.clientX);
-    penanda.current.style.setProperty('--tarik', `${nilai * 100}%`);
-    if (!abaikanKlik.current && Math.abs(e.clientX - g.x) >= 5) {
-      abaikanKlik.current = true;
-      e.currentTarget.setPointerCapture(e.pointerId);
-    }
-    const indeks = Math.round(nilai);
-    if (indeks !== g.indeks) {
-      g.indeks = indeks;
-      setSorot(indeks);
-    }
-  }
-
-  function lepas(e) {
-    const g = gerak.current;
-    if (!g || g.id !== e.pointerId) return;
-    gerak.current = null;
-    delete penanda.current.dataset.drag;
-    penanda.current.style.removeProperty('--tarik');
-    setSorot(null);
-    if (e.type !== 'pointerup' || disabled || !abaikanKlik.current) return;
-    const tujuan = Math.round(posisi(g, e.clientX));
-    if (tujuan !== aktif) pilih(MENU[tujuan][0]);
-  }
-  const tampak = sorot ?? aktif;
+  const [seret, setSeret] = useState(null);
+  const awal = useRef(null);
+  const posisi = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return Math.min(3, Math.max(0, ((e.clientX - r.left) / r.width) * 4 - 0.5));
+  };
+  const lepas = () => { awal.current = null; setSeret(null); };
+  const tampak = seret === null ? aktif : Math.round(seret);
   return (
     <nav className="shrink-0 border-t-4 border-black bg-white pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto max-w-md p-2">
         <div className="relative grid touch-none select-none grid-cols-4"
-          onPointerDown={mulai} onPointerMove={geser} onPointerUp={lepas}
-          onPointerCancel={lepas} onLostPointerCapture={(e) => {
-            if (!e.currentTarget.hasPointerCapture(e.pointerId)) lepas(e);
+          onPointerDown={(e) => { if (!disabled) awal.current = e.clientX; }}
+          onPointerMove={(e) => {
+            if (awal.current === null || (seret === null && Math.abs(e.clientX - awal.current) < 8)) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            setSeret(posisi(e));
           }}
-          onClickCapture={(e) => { if (e.detail && abaikanKlik.current) e.stopPropagation(); }}>
-          <span ref={penanda} aria-hidden="true" className="geser pointer-events-none absolute inset-y-0 left-0 w-1/4 px-1" style={{ '--aktif': `${aktif * 100}%` }}>
-            <span className="block h-full rounded-xl border-[3px] border-black bg-merah" />
+          onPointerUp={(e) => { if (seret !== null) pilih(MENU[Math.round(posisi(e))][0]); lepas(); }}
+          onPointerCancel={lepas}>
+          <span aria-hidden="true" className={"absolute inset-y-0 left-0 w-1/4 px-1 " + (seret === null ? "geser" : "")} style={{ transform: `translateX(${(seret ?? aktif) * 100}%)` }}>
+            <span className={"block h-full rounded-xl border-[3px] border-black bg-merah transition-transform " + (seret === null ? "" : "scale-110")} />
           </span>
           {MENU.map(([k, ikon, teks], i) => (
             <button type="button" key={k} disabled={disabled} onClick={() => pilih(k)}
-              className={"judul relative z-10 flex flex-col items-center py-1.5 text-sm transition-colors " + (tampak === i ? "text-white" : "text-black")}><Icon n={ikon} />{teks}</button>
+              className={"judul relative z-10 flex flex-col items-center gap-0.5 py-1.5 text-sm transition-colors " + (tampak === i ? "text-white" : "text-black")}><Icon n={ikon} />{teks}</button>
           ))}
         </div>
       </div>
@@ -649,40 +571,19 @@ function Arena() {
     else if (!p2.name) setAktif("p2");
   };
 
-  const konfirmasi = useRef(null);
-  const permintaan = useRef(null);
-  const siap = Boolean(p1.name.trim() && (challenge || p2.name.trim()));
-
-  useEffect(() => () => permintaan.current?.abort(), []);
-
-  function batal() {
-    permintaan.current?.abort();
-    permintaan.current = null;
-    setLoading(false);
-  }
-
   async function fight() {
-    if (!siap || permintaan.current) return;
-    konfirmasi.current.close();
-    const controller = new AbortController();
-    permintaan.current = controller;
     setTab("arena"); setResult(null);
+    if (!p1.name.trim() || (!challenge && !p2.name.trim())) return setError("Pilih dua petarung dulu, atau pencet Tantang AI!");
     setError(""); setStep(0); setLoading(true);
     try {
-      const res = await fetch("/api/battle", { signal: controller.signal, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p1, p2, challenge }) });
+      const res = await fetch("/api/battle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p1, p2, challenge }) });
       const data = await res.json().catch(() => ({ error: "Server kelamaan atau error. Coba lagi." }));
       if (!res.ok) throw new Error(data.error);
-      if (!controller.signal.aborted) {
-        setResult(data);
-        document.querySelector("main")?.scrollTo(0, 0);
-      }
+      setResult(data); document.querySelector("main")?.scrollTo(0, 0);
     } catch (e) {
-      if (!controller.signal.aborted) setError(e.message || "Koneksi gagal. Coba lagi.");
+      setError(e.message || "Koneksi gagal. Coba lagi.");
     } finally {
-      if (permintaan.current === controller) {
-        permintaan.current = null;
-        setLoading(false);
-      }
+      setLoading(false);
     }
   }
 
@@ -694,10 +595,9 @@ function Arena() {
   if (loading)
     isi = (
       <section className="panel raster space-y-4 p-5 text-center" aria-live="polite">
-        <Face name={p1.name.trim()} className="slam-l mx-auto size-36 border-4 border-black" />
+        <Face name={p1.name.trim()} className="slam-l mx-auto size-36 rounded-lg border-4 border-black" />
         <p className="vs pulse-vs text-7xl">VS</p>
-        <Face name={challenge ? "" : p2.name.trim()} className="slam-r mx-auto size-36 border-4 border-black" />
-        <button type="button" onClick={batal} className="tombol mx-auto w-full">Batalkan battle</button>
+        <Face name={challenge ? "" : p2.name.trim()} className="slam-r mx-auto size-36 rounded-lg border-4 border-black" />
         <p className="balon">{STEPS[step]}</p>
       </section>
     );
@@ -710,14 +610,14 @@ function Arena() {
   else
     isi = (
       <>
-        <section className="relative grid grid-cols-2 gap-3">
+        <section className="relative grid grid-cols-2 gap-3.5">
           {["p1", "p2"].map((id) => {
             const ai = id === "p2" && challenge;
             return (
-              <div key={id} className={"panel space-y-2 p-2 " + (aktif === id ? "dipilih" : "")}>
+              <div key={id} className={"panel space-y-2 p-2.5 " + (aktif === id ? "dipilih" : "")}>
                 <button type="button" aria-pressed={aktif === id} onClick={() => setAktif(id)} className="tekan block w-full">
-                  <span className="label">{SIDE[id]}</span>
-                  <Face name={ai ? "" : pemain[id].name.trim()} className="raster aspect-square w-full border-[3px] border-black" />
+                  <span className="label mb-1">{SIDE[id]}</span>
+                  <Face name={ai ? "" : pemain[id].name.trim()} className="raster aspect-square w-full rounded-md border-[3px] border-black" />
                 </button>
                 <input className="isian" aria-label={`Nama ${SIDE[id]}`} placeholder={ai ? "Dipilih AI" : "Nama"} maxLength={80} disabled={ai}
                   value={ai ? "" : pemain[id].name} onFocus={() => setAktif(id)} onChange={(e) => ubah(id, { ...pemain[id], name: e.target.value })} />
@@ -726,16 +626,16 @@ function Arena() {
               </div>
             );
           })}
-          <span className="vs absolute left-1/2 top-[30%] -translate-x-1/2 text-5xl">VS</span>
+          <span className="vs pointer-events-none absolute left-1/2 top-[34%] z-20 -translate-x-1/2 -translate-y-1/2 text-5xl">VS</span>
         </section>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-2.5">
           <button type="button" className="tombol !text-base" onClick={() => pilih(acak(pemain[aktif === "p1" ? "p2" : "p1"].name))}><Icon n="dice" />Acak<span className="sfx">SHUF!</span></button>
           <button type="button" aria-pressed={challenge} className={"tombol !text-base " + (challenge ? "merah" : "")} onClick={() => setChallenge(!challenge)}><Icon n="bot" />Lawan AI<span className="sfx">GRR!</span></button>
           <button type="button" aria-pressed={versi} className={"tombol !text-base " + (versi ? "merah" : "")} onClick={() => setVersi(!versi)}>Versi</button>
         </div>
         {error && <p role="alert" className="balon text-merah">{error}</p>}
         {!(aktif === "p2" && challenge) && <PilihVersi name={pemain[aktif].name} value={pemain[aktif].version} onPick={(v) => ubah(aktif, { ...pemain[aktif], version: v })} />}
-        <section className="panel p-2">
+        <section className="panel space-y-2 p-3">
           <p className="label">PILIH UNTUK {SIDE[aktif]}</p>
           <Roster aktif={pemain[aktif].name} onPilih={pilih} />
         </section>
@@ -743,39 +643,23 @@ function Arena() {
     );
 
   return (
-    <>
-      <div className="flex h-dvh flex-col">
-      <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="mx-auto max-w-md space-y-5 p-4 pb-8">
-        <header className="pr-16">
-          <h1 aria-label="ZaswinDBA" className="logo judul text-5xl leading-none">
-            {[..."ZaswinDBA"].map((h, i) => (
-              <span key={i} aria-hidden="true" className={i > 5 ? "text-merah" : ""} style={{ "--i": i }}>{h}</span>
-            ))}
-          </h1>
-          <div aria-hidden="true" className="tebasan" />
-          <p className="subjudul judul">Death Battle Arena</p>
-        </header>
-        <div key={loading ? "loading" : tab === "arena" && result ? "hasil" : tab} className="layar space-y-5">
+    <div className="flex h-dvh flex-col">
+      <main className="gulung min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto max-w-md space-y-4 p-4 pb-8">
+          <header className="pr-16">
+            <h1 aria-label="ZaswinDBA" className="logo judul text-5xl leading-none">
+              {[..."ZaswinDBA"].map((h, i) => (
+                <span key={i} aria-hidden="true" className={i > 5 ? "text-merah" : ""} style={{ "--i": i }}>{h}</span>
+              ))}
+            </h1>
+            <div aria-hidden="true" className="tebasan" />
+            <p className="subjudul judul">Death Battle Arena</p>
+          </header>
           {isi}
         </div>
-        </div>
       </main>
-      <NavGeser aktif={loading || (result && tab === "arena") ? 1 : { arena: 0, turnamen: 2, online: 3 }[tab]} disabled={loading} pilih={(k) => (k === "db" ? konfirmasi.current.showModal() : setTab(k))} />
-      <dialog ref={konfirmasi} aria-labelledby="judul-db" aria-describedby="detail-db"
-        className="panel m-auto w-10/12 max-w-sm space-y-4 p-5 text-center backdrop:bg-black/60">
-        <h2 id="judul-db" className="judul text-3xl">{siap ? "Mulai battle?" : "Petarung belum lengkap"}</h2>
-        <p id="detail-db" className="font-bold wrap-anywhere">
-          {siap ? <>{p1.name.trim()} <span className="judul text-xl text-merah">VS</span> {challenge ? "Pilihan AI" : p2.name.trim()}</> : "Pilih dua petarung atau pilih satu dan aktifkan Lawan AI."}
-        </p>
-        <div className="grid grid-cols-2 gap-3">
-          <button type="button" className="tombol" onClick={() => konfirmasi.current.close()}>Batal</button>
-          {siap ? <button type="button" className="tombol merah" onClick={fight}>Mulai battle</button> :
-            <button type="button" className="tombol merah" onClick={() => { konfirmasi.current.close(); setTab("arena"); setResult(null); }}>Pilih petarung</button>}
-        </div>
-      </dialog>
-      </div>
-    </>
+      <NavGeser aktif={loading || (result && tab === "arena") ? 1 : { arena: 0, turnamen: 2, online: 3 }[tab]} disabled={loading} pilih={(k) => (k === "db" ? fight() : setTab(k))} />
+    </div>
   );
 }
 
