@@ -540,31 +540,25 @@ const MENU = [["arena", "home", "Arena"], ["db", "swords", "Start DB"], ["turnam
 // penanda merah bisa ditahan lalu digeser dengan jari
 function NavGeser({ aktif, disabled, pilih }) {
   const [seret, setSeret] = useState(null);
-  const awal = useRef(null);
   const posisi = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
     return Math.min(3, Math.max(0, ((e.clientX - r.left) / r.width) * 4 - 0.5));
   };
-  const lepas = () => { awal.current = null; setSeret(null); };
   const tampak = seret === null ? aktif : Math.round(seret);
   return (
     <nav className="shrink-0 border-t-4 border-black bg-white pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto max-w-md p-2">
-        <div className="relative grid touch-none select-none grid-cols-4"
-          onPointerDown={(e) => { if (!disabled) awal.current = e.clientX; }}
-          onPointerMove={(e) => {
-            if (awal.current === null || (seret === null && Math.abs(e.clientX - awal.current) < 8)) return;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            setSeret(posisi(e));
-          }}
-          onPointerUp={(e) => { if (seret !== null) pilih(MENU[Math.round(posisi(e))][0]); lepas(); }}
-          onPointerCancel={lepas}>
+        <div className="relative grid cursor-grab touch-none select-none grid-cols-4"
+          onPointerDown={(e) => { if (disabled) return; e.currentTarget.setPointerCapture(e.pointerId); setSeret(posisi(e)); }}
+          onPointerMove={(e) => { if (seret !== null) setSeret(posisi(e)); }}
+          onPointerUp={(e) => { if (seret === null) return; setSeret(null); e.currentTarget.querySelectorAll("button")[Math.round(posisi(e))].click(); }}
+          onPointerCancel={() => setSeret(null)}>
           <span aria-hidden="true" className={"absolute inset-y-0 left-0 w-1/4 px-1 " + (seret === null ? "geser" : "")} style={{ transform: `translateX(${(seret ?? aktif) * 100}%)` }}>
-            <span className={"block h-full rounded-xl border-[3px] border-black bg-merah transition-transform " + (seret === null ? "" : "scale-110")} />
+            <span className={"cairan block h-full border-[3px] border-black bg-merah transition-transform " + (seret === null ? "" : "scale-110")} />
           </span>
           {MENU.map(([k, ikon, teks], i) => (
-            <button type="button" key={k} disabled={disabled} onClick={() => pilih(k)}
-              className={"judul relative z-10 flex flex-col items-center py-1.5 text-sm transition-colors " + (tampak === i ? "text-white" : "text-black")}><Icon n={ikon} />{teks}</button>
+            <button type="button" key={k} disabled={disabled} onClick={(e) => { if (e.detail === 0) pilih(k); }}
+              className={"judul relative z-10 flex flex-col items-center py-2.5 text-sm transition " + (tampak === i ? "scale-110 text-white" : "text-black")}><Icon n={ikon} />{teks}</button>
           ))}
         </div>
       </div>
@@ -625,12 +619,15 @@ function Arena() {
   let isi;
   if (loading)
     isi = (
-      <section className="panel raster space-y-4 p-5 text-center" aria-live="polite">
-        <Face name={p1.name.trim()} className="slam-l mx-auto size-36 border-4 border-black" />
-        <p className="vs pulse-vs text-7xl">VS</p>
-        <Face name={challenge ? "" : p2.name.trim()} className="slam-r mx-auto size-36 border-4 border-black" />
-        <button type="button" className="tombol w-full" onClick={() => batal.current?.abort()}>Batalkan battle</button>
-        <p className="balon">{STEPS[step]}</p>
+      <section className="arena jeli" aria-live="polite">
+        <div className="relative mb-5 flex justify-between">
+          <div className="kiri w-[42%]"><Face name={p1.name.trim()} className="pantul aspect-[3/4] w-full rounded-2xl border-[3px] border-black" /></div>
+          <span className="vsbesar">VS</span>
+          <div className="kanan w-[42%]"><Face name={challenge ? "" : p2.name.trim()} className="pantul telat aspect-[3/4] w-full rounded-2xl border-[3px] border-black" /></div>
+        </div>
+        <button type="button" className="tombol pantul w-full" onClick={() => batal.current?.abort()}>Batalkan battle</button>
+        <div className="jalur my-3"><i /></div>
+        <p className="font-bold">{STEPS[step]}</p>
       </section>
     );
   else if (tab === "turnamen")

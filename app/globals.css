@@ -79,3 +79,26 @@ body::before { content: ""; position: fixed; inset: -20vh 0; z-index: -1; backgr
 @keyframes kanan { from { opacity: 0; translate: 160px 0; rotate: 25deg; } }
 @keyframes hantam { from { opacity: 0; scale: 4; } }
 @keyframes lewat { 60%, 100% { translate: 100% 0; } }
+
+.latar { background: #0004; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.lembar { position: relative; isolation: isolate; overflow: hidden; border: 2px solid #fff; border-top: 3px solid #111; background: linear-gradient(160deg, #ffffffb8, #ffffff66); -webkit-backdrop-filter: blur(14px) saturate(1.8); backdrop-filter: blur(14px) saturate(1.8); box-shadow: inset 0 3px 8px #fff; animation: lembar .45s cubic-bezier(.2, 1.2, .35, 1) backwards, jeli .9s .4s; }
+.arena { position: relative; isolation: isolate; overflow: hidden; border: 2.5px solid #111; border-radius: 22px; background: #fff; padding: 40px 14px 16px; text-align: center; }
+.arena::before { content: ""; position: absolute; z-index: -1; inset: -60%; background: repeating-conic-gradient(#e8192c18 0 6deg, #0000 6deg 14deg); animation: putar 14s linear infinite; }
+.arena::after, .lembar::after, .lembar::before { content: ""; position: absolute; z-index: -1; left: -50%; width: 200%; aspect-ratio: 1; top: calc(100% - 70px); border-radius: 43%; background: #e8192c38; animation: putar 7s linear infinite; }
+.lembar::before { top: calc(100% - 56px); border-radius: 45%; background: #1111111f; animation-duration: 11s; }
+.jeli { animation: jeli .9s; }
+.pantul { animation: pantul 2.4s .8s ease-in-out infinite; }
+.telat { animation-delay: 2s; }
+.susul .tombol { animation: pantul 2.8s ease-in-out infinite; }
+.susul .tombol + .tombol { animation-delay: .25s; }
+.tombol:active { scale: .9; }
+.vsbesar { position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%; font: 4.6rem var(--f-display); color: #e8192c; -webkit-text-stroke: 3px #111; text-shadow: 4px 4px 0 #111; animation: hantam .5s .5s cubic-bezier(.3, 2, .5, 1) backwards, ayun 2s 1s ease-in-out infinite; }
+.jalur { height: 10px; border: 2px solid #111; border-radius: 9px; overflow: hidden; }
+.jalur i { display: block; height: 100%; width: 40%; background: #e8192c; animation: jalan 1.2s ease-in-out infinite; }
+.cairan { position: relative; overflow: hidden; animation: lentur 3s ease-in-out infinite; }
+.cairan::after { content: ""; position: absolute; left: -30%; width: 160%; aspect-ratio: 1; top: 45%; border-radius: 42%; background: #ffffff40; animation: putar 4s linear infinite; }
+@keyframes pantul { 0%, 80%, 100% { translate: 0 0; scale: 1; } 30% { translate: 0 -8px; scale: .97 1.03; } 50% { translate: 0 0; scale: 1.05 .95; } 65% { translate: 0 -3px; scale: .99 1.01; } }
+@keyframes jeli { 0%, 100% { scale: 1; } 30% { scale: 1.04 .96; } 50% { scale: .97 1.03; } 70% { scale: 1.015 .985; } }
+@keyframes ayun { 0%, 100% { transform: translateY(0) rotate(-6deg); } 25% { transform: translateY(-8px) rotate(2deg) skewX(8deg); } 50% { transform: translateY(0) rotate(6deg); } 75% { transform: translateY(8px) rotate(-2deg) skewX(-8deg); } }
+@keyframes jalan { from { translate: -100% 0; } to { translate: 250% 0; } }
+@keyframes lentur { 0%, 100% { border-radius: 14px 22px; } 50% { border-radius: 24px 12px; } }
