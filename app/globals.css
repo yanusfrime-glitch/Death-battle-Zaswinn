@@ -49,3 +49,5 @@ body::before { content: ""; position: fixed; inset: -20vh 0; z-index: -1; backgr
 @keyframes kilau { to { background-position: -260% 0; } }
 @keyframes putar { to { transform: rotate(360deg); } }
 @keyframes goyang { 0%, 100% { rotate: -1.5deg; translate: 0 0; } 50% { rotate: 1.5deg; translate: 0 -3px; } }
+.muncul { animation: pop .25s cubic-bezier(.3,1.5,.5,1); }
+@keyframes pop { from { opacity: 0; transform: scale(.8); } }

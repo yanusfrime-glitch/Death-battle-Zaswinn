@@ -535,7 +535,7 @@ function Hasil({ result, ulang }) {
   );
 }
 
-const MENU = [["arena", "home", "Arena"], ["db", "swords", "DB!"], ["turnamen", "piala", "Turnamen"], ["online", "bot", "Online"]];
+const MENU = [["arena", "home", "Arena"], ["db", "swords", "Start DB"], ["turnamen", "piala", "Turnamen"], ["online", "bot", "Online"]];
 
 // penanda merah bisa ditahan lalu digeser dengan jari
 function NavGeser({ aktif, disabled, pilih }) {
@@ -578,6 +578,8 @@ function Arena() {
   const [challenge, setChallenge] = useState(false);
   const [tab, setTab] = useState("arena");
   const [versi, setVersi] = useState(false);
+  const [tanya, setTanya] = useState(false);
+  const batal = useRef(null);
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(0);
   const [result, setResult] = useState(null);
@@ -602,13 +604,15 @@ function Arena() {
     setTab("arena"); setResult(null);
     if (!p1.name.trim() || (!challenge && !p2.name.trim())) return setError("Pilih dua petarung dulu, atau pencet Tantang AI!");
     setError(""); setStep(0); setLoading(true);
+    const ac = new AbortController();
+    batal.current = ac;
     try {
-      const res = await fetch("/api/battle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p1, p2, challenge }) });
+      const res = await fetch("/api/battle", { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p1, p2, challenge }) });
       const data = await res.json().catch(() => ({ error: "Server kelamaan atau error. Coba lagi." }));
       if (!res.ok) throw new Error(data.error);
       setResult(data); document.querySelector("main")?.scrollTo(0, 0);
     } catch (e) {
-      setError(e.message || "Koneksi gagal. Coba lagi.");
+      if (e.name !== "AbortError") setError(e.message || "Koneksi gagal. Coba lagi.");
     } finally {
       setLoading(false);
     }
@@ -625,6 +629,7 @@ function Arena() {
         <Face name={p1.name.trim()} className="slam-l mx-auto size-36 border-4 border-black" />
         <p className="vs pulse-vs text-7xl">VS</p>
         <Face name={challenge ? "" : p2.name.trim()} className="slam-r mx-auto size-36 border-4 border-black" />
+        <button type="button" className="tombol w-full" onClick={() => batal.current?.abort()}>Batalkan battle</button>
         <p className="balon">{STEPS[step]}</p>
       </section>
     );
@@ -686,7 +691,19 @@ function Arena() {
         {isi}
         </div>
       </main>
-      <NavGeser aktif={loading || (result && tab === "arena") ? 1 : { arena: 0, turnamen: 2, online: 3 }[tab]} disabled={loading} pilih={(k) => (k === "db" ? fight() : setTab(k))} />
+      <NavGeser aktif={loading || (result && tab === "arena") ? 1 : { arena: 0, turnamen: 2, online: 3 }[tab]} disabled={loading} pilih={(k) => (k !== "db" ? setTab(k) : p1.name.trim() && (challenge || p2.name.trim()) ? setTanya(true) : fight())} />
+      {tanya && (
+        <div role="dialog" aria-modal="true" aria-label="Mulai battle?" className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-6" onClick={() => setTanya(false)}>
+          <div className="panel muncul w-full max-w-xs space-y-3 p-5 text-center" onClick={(e) => e.stopPropagation()}>
+            <h2 className="judul text-3xl">Mulai battle?</h2>
+            <p className="font-bold">{p1.name} <span className="vs text-2xl">VS</span> {challenge ? "AI" : p2.name}</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" className="tombol" onClick={() => setTanya(false)}>Batal</button>
+              <button type="button" className="tombol merah" onClick={() => { setTanya(false); fight(); }}>Mulai battle</button>
+            </div>
+          </div>
+        </div>
+      )}
       </div>
     </>
   );
