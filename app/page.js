@@ -646,10 +646,10 @@ function Arena() {
           {["p1", "p2"].map((id) => {
             const ai = id === "p2" && challenge;
             return (
-              <div key={id} className={"panel space-y-2 p-2 " + (aktif === id ? "dipilih" : "")}>
+              <div key={id} className={"panel kartu space-y-2 p-2 " + (aktif === id ? "dipilih" : "")}>
                 <button type="button" aria-pressed={aktif === id} onClick={() => setAktif(id)} className="tekan block w-full">
                   <span className="label">{SIDE[id]}</span>
-                  <Face name={ai ? "" : pemain[id].name.trim()} className="raster aspect-square w-full border-[3px] border-black" />
+                  <Face name={ai ? "" : pemain[id].name.trim()} className="foto raster aspect-square w-full rounded-2xl border-[3px] border-black" />
                 </button>
                 <input className="isian" aria-label={`Nama ${SIDE[id]}`} placeholder={ai ? "Dipilih AI" : "Nama"} maxLength={80} disabled={ai}
                   value={ai ? "" : pemain[id].name} onFocus={() => setAktif(id)} onChange={(e) => ubah(id, { ...pemain[id], name: e.target.value })} />
@@ -658,7 +658,7 @@ function Arena() {
               </div>
             );
           })}
-          <span className="vs absolute left-1/2 top-[30%] -translate-x-1/2 text-5xl">VS</span>
+          <span className="vsbulat tengah">VS</span>
         </section>
         <div className="grid grid-cols-3 gap-3">
           <button type="button" className="tombol !text-base" onClick={() => pilih(acak(pemain[aktif === "p1" ? "p2" : "p1"].name))}><Icon n="dice" />Acak<span className="sfx">SHUF!</span></button>
@@ -691,15 +691,21 @@ function Arena() {
         {isi}
         </div>
       </main>
-      <NavGeser aktif={loading || (result && tab === "arena") ? 1 : { arena: 0, turnamen: 2, online: 3 }[tab]} disabled={loading} pilih={(k) => (k !== "db" ? setTab(k) : p1.name.trim() && (challenge || p2.name.trim()) ? setTanya(true) : fight())} />
+      <NavGeser aktif={tanya || loading || (result && tab === "arena") ? 1 : { arena: 0, turnamen: 2, online: 3 }[tab]} disabled={loading} pilih={(k) => (k !== "db" ? setTab(k) : p1.name.trim() && (challenge || p2.name.trim()) ? setTanya(true) : fight())} />
       {tanya && (
-        <div role="dialog" aria-modal="true" aria-label="Mulai battle?" className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-6" onClick={() => setTanya(false)}>
-          <div className="panel muncul w-full max-w-xs space-y-3 p-5 text-center" onClick={(e) => e.stopPropagation()}>
-            <h2 className="judul text-3xl">Mulai battle?</h2>
-            <p className="font-bold">{p1.name} <span className="vs text-2xl">VS</span> {challenge ? "AI" : p2.name}</p>
-            <div className="grid grid-cols-2 gap-3">
+        <div role="dialog" aria-modal="true" aria-label="Mulai battle?" className="latar fixed inset-0 z-50 flex items-end bg-black/45" onClick={() => setTanya(false)}>
+          <div className="lembar mx-auto w-full max-w-md space-y-4 px-5 pt-3 text-center" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto h-1.5 w-11 rounded-full bg-black/20" />
+            <h2 className="judul pop text-3xl">Mulai battle?</h2>
+            <div className="flex items-center justify-center gap-4">
+              <Face name={p1.name.trim()} className="kiri size-24 rounded-2xl border-[3px] border-black" />
+              <span className="vsbulat hantam">VS</span>
+              <Face name={challenge ? "" : p2.name.trim()} className="kanan size-24 rounded-2xl border-[3px] border-black" />
+            </div>
+            <p className="font-bold">{p1.name} melawan {challenge ? "pilihan AI" : p2.name}</p>
+            <div className="susul grid grid-cols-2 gap-3">
               <button type="button" className="tombol" onClick={() => setTanya(false)}>Batal</button>
-              <button type="button" className="tombol merah" onClick={() => { setTanya(false); fight(); }}>Mulai battle</button>
+              <button type="button" className="tombol merah kilau" onClick={() => { setTanya(false); fight(); }}>Mulai battle</button>
             </div>
           </div>
         </div>
