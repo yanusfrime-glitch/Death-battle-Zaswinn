@@ -21,7 +21,7 @@ const make = (prefix, n, window) =>
     limiter: Ratelimit.fixedWindow(n, window),
   });
 
-const perOrang = make("orang", 5, "5 h");
+const perOrang = make("orang2", 5, "3 h");
 const harian = make(
   "total",
   Number(process.env.MAX_PER_DAY) || 50,
