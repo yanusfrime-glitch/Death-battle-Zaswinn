@@ -546,28 +546,72 @@ const MENU = [["arena", "home", "Arena"], ["db", "swords", "Start DB"], ["turnam
 
 // penanda merah bisa ditahan lalu digeser dengan jari
 function NavGeser({ aktif, disabled, pilih }) {
-  const [seret, setSeret] = useState(null);
-  const awal = useRef(null);
-  const posisi = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return Math.min(3, Math.max(0, ((e.clientX - r.left) / r.width) * 4 - 0.5));
-  };
-  const lepas = () => { awal.current = null; setSeret(null); };
-  const tampak = seret === null ? aktif : Math.round(seret);
+  const penanda = useRef(null);
+  const gerak = useRef(null);
+  const abaikanKlik = useRef(false);
+  const [sorot, setSorot] = useState(null);
+
+  function mulai(e) {
+    if (disabled || !e.isPrimary || e.button !== 0 || gerak.current) return;
+    abaikanKlik.current = false;
+    const tombol = e.target.closest('button');
+    if (!tombol) return;
+    const { left, width } = e.currentTarget.getBoundingClientRect();
+    const langkah = width / MENU.length;
+    const pusat = left + (aktif + 0.5) * langkah;
+    const offset = Math.abs(e.clientX - pusat) <= langkah / 2 ? e.clientX - pusat : 0;
+    gerak.current = { id: e.pointerId, x: e.clientX, left, langkah, offset, indeks: aktif };
+    tombol.setPointerCapture(e.pointerId);
+  }
+
+  function posisi(g, x) {
+    const nilai = (x - g.left - g.offset) / g.langkah - 0.5;
+    return Math.max(0, Math.min(MENU.length - 1, nilai));
+  }
+
+  function geser(e) {
+    const g = gerak.current;
+    if (!g || g.id !== e.pointerId || disabled) return;
+    if (!g.bergerak) {
+      g.bergerak = true;
+      penanda.current.dataset.drag = '';
+    }
+    const nilai = posisi(g, e.clientX);
+    penanda.current.style.setProperty('--tarik', `${nilai * 100}%`);
+    if (!abaikanKlik.current && Math.abs(e.clientX - g.x) >= 5) {
+      abaikanKlik.current = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    const indeks = Math.round(nilai);
+    if (indeks !== g.indeks) {
+      g.indeks = indeks;
+      setSorot(indeks);
+    }
+  }
+
+  function lepas(e) {
+    const g = gerak.current;
+    if (!g || g.id !== e.pointerId) return;
+    gerak.current = null;
+    delete penanda.current.dataset.drag;
+    penanda.current.style.removeProperty('--tarik');
+    setSorot(null);
+    if (e.type !== 'pointerup' || disabled || !abaikanKlik.current) return;
+    const tujuan = Math.round(posisi(g, e.clientX));
+    if (tujuan !== aktif) pilih(MENU[tujuan][0]);
+  }
+  const tampak = sorot ?? aktif;
   return (
     <nav className="shrink-0 border-t-4 border-black bg-white pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto max-w-md p-2">
         <div className="relative grid touch-none select-none grid-cols-4"
-          onPointerDown={(e) => { if (!disabled) awal.current = e.clientX; }}
-          onPointerMove={(e) => {
-            if (awal.current === null || (seret === null && Math.abs(e.clientX - awal.current) < 8)) return;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            setSeret(posisi(e));
+          onPointerDown={mulai} onPointerMove={geser} onPointerUp={lepas}
+          onPointerCancel={lepas} onLostPointerCapture={(e) => {
+            if (!e.currentTarget.hasPointerCapture(e.pointerId)) lepas(e);
           }}
-          onPointerUp={(e) => { if (seret !== null) pilih(MENU[Math.round(posisi(e))][0]); lepas(); }}
-          onPointerCancel={lepas}>
-          <span aria-hidden="true" className={"absolute inset-y-0 left-0 w-1/4 px-1 " + (seret === null ? "geser" : "")} style={{ transform: `translateX(${(seret ?? aktif) * 100}%)` }}>
-            <span className={"block h-full rounded-xl border-[3px] border-black bg-merah transition-transform " + (seret === null ? "" : "scale-110")} />
+          onClickCapture={(e) => { if (e.detail && abaikanKlik.current) e.stopPropagation(); }}>
+          <span ref={penanda} aria-hidden="true" className="geser pointer-events-none absolute inset-y-0 left-0 w-1/4 px-1" style={{ '--aktif': `${aktif * 100}%` }}>
+            <span className="block h-full rounded-xl border-[3px] border-black bg-merah" />
           </span>
           {MENU.map(([k, ikon, teks], i) => (
             <button type="button" key={k} disabled={disabled} onClick={() => pilih(k)}

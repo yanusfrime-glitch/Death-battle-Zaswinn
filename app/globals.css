@@ -34,7 +34,13 @@ body::before { content: ""; position: fixed; inset: -20vh 0; z-index: -1; backgr
 @keyframes l { from { transform: translateX(-60%); opacity: 0 } }
 @keyframes r { from { transform: translateX(60%); opacity: 0 } }
 @keyframes p { to { scale: 1.07; rotate: -2deg } }
-.geser { transition: transform 300ms var(--halus); }
+.geser {
+  transform: translate3d(var(--tarik, var(--aktif)), 0, 0);
+  transition: transform 160ms var(--halus);
+  will-change: transform;
+}
+.geser[data-drag] { transition: none; }
+.geser[data-drag] ~ button { transition: none; }
 .layar { animation: masuk 300ms var(--halus); }
 .layar [role="alert"], .layar .isian + .isian { animation: masuk 200ms var(--halus); }
 @keyframes masuk { from { opacity: 0; transform: translateY(10px); } }
