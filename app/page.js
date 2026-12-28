@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Debat from "./Debat";
 
 const KATEGORI = {
   Anime: ["Saitama", "Goku", "Vegeta", "Naruto Uzumaki", "Sasuke Uchiha", "Madara Uchiha", "Itachi Uchiha", "Monkey D. Luffy", "Roronoa Zoro", "Ichigo Kurosaki", "Sousuke Aizen", "Gojo Satoru", "Ryomen Sukuna", "Tanjiro Kamado", "Muzan Kibutsuji", "Levi Ackerman", "Eren Yeager", "Light Yagami", "Meliodas", "Asta", "Gon Freecss", "Killua Zoldyck", "Jotaro Kujo", "Dio Brando"],
@@ -106,6 +107,7 @@ const PATH = {
   dice: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01",
   bot: "M12 8V4M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM9 13v2M15 13v2",
   swords: "M14 4h6v6L8 22l-6-6zM4 4h4l12 12-4 4L4 8z",
+  debat: "M3 4h18v13H8l-5 4zM7 8h10M7 12h7",
   on: "M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14",
   off: "M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6",
   redo: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
@@ -535,25 +537,25 @@ function Hasil({ result, ulang }) {
   );
 }
 
-const MENU = [["arena", "home", "Arena"], ["db", "swords", "Start DB"], ["turnamen", "piala", "Turnamen"], ["online", "bot", "Online"]];
+const MENU = [["arena", "home", "Arena"], ["db", "swords", "Start DB"], ["turnamen", "piala", "Turnamen"], ["online", "bot", "Online"], ["room", "debat", "Room DB"]];
 
 // penanda merah bisa ditahan lalu digeser dengan jari
 function NavGeser({ aktif, disabled, pilih }) {
   const [seret, setSeret] = useState(null);
   const posisi = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
-    return Math.min(3, Math.max(0, ((e.clientX - r.left) / r.width) * 4 - 0.5));
+    return Math.min(4, Math.max(0, ((e.clientX - r.left) / r.width) * 5 - 0.5));
   };
   const tampak = seret === null ? aktif : Math.round(seret);
   return (
     <nav className="shrink-0 border-t-4 border-black bg-white pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto max-w-md p-2">
-        <div className="relative grid cursor-grab touch-none select-none grid-cols-4"
+        <div className="relative grid cursor-grab touch-none select-none grid-cols-5"
           onPointerDown={(e) => { if (disabled) return; e.currentTarget.setPointerCapture(e.pointerId); setSeret(posisi(e)); }}
           onPointerMove={(e) => { if (seret !== null) setSeret(posisi(e)); }}
           onPointerUp={(e) => { if (seret === null) return; setSeret(null); e.currentTarget.querySelectorAll("button")[Math.round(posisi(e))].click(); }}
           onPointerCancel={() => setSeret(null)}>
-          <span aria-hidden="true" className={"absolute inset-y-0 left-0 w-1/4 px-1 " + (seret === null ? "geser" : "")} style={{ transform: `translateX(${(seret ?? aktif) * 100}%)` }}>
+          <span aria-hidden="true" className={"absolute inset-y-0 left-0 w-1/5 px-1 " + (seret === null ? "geser" : "")} style={{ transform: `translateX(${(seret ?? aktif) * 100}%)` }}>
             <span className={"cairan block h-full border-[3px] border-black bg-merah transition-transform " + (seret === null ? "" : "scale-110")} />
           </span>
           {MENU.map(([k, ikon, teks], i) => (
@@ -614,6 +616,7 @@ function Arena() {
 
   useEffect(() => {
     if (new URLSearchParams(location.search).has("room")) setTab("online");
+    if (new URLSearchParams(location.search).has("debat")) setTab("room");
   }, []);
 
   let isi;
@@ -688,7 +691,7 @@ function Arena() {
         {isi}
         </div>
       </main>
-      <NavGeser aktif={tanya || loading || (result && tab === "arena") ? 1 : { arena: 0, turnamen: 2, online: 3 }[tab]} disabled={loading} pilih={(k) => (k !== "db" ? setTab(k) : p1.name.trim() && (challenge || p2.name.trim()) ? setTanya(true) : fight())} />
+      <NavGeser aktif={tanya || loading || (result && tab === "arena") ? 1 : { arena: 0, turnamen: 2, online: 3, room: 4 }[tab]} disabled={loading} pilih={(k) => (k !== "db" ? setTab(k) : p1.name.trim() && (challenge || p2.name.trim()) ? setTanya(true) : fight())} />
       {tanya && (
         <div role="dialog" aria-modal="true" aria-label="Mulai battle?" className="latar fixed inset-0 z-50 flex items-end bg-black/45" onClick={() => setTanya(false)}>
           <div className="lembar mx-auto w-full max-w-md space-y-4 px-5 pt-3 text-center" onClick={(e) => e.stopPropagation()}>
