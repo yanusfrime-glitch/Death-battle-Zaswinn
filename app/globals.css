@@ -29,3 +29,12 @@ body::before { content: ""; position: fixed; inset: -20vh 0; z-index: -1; backgr
 @keyframes p { to { scale: 1.07; rotate: -2deg } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .geser { transition: transform .4s cubic-bezier(.3,1.4,.5,1); }
+
+.logo { display: inline-flex; text-shadow: 3px 3px 0 #0003; }
+.logo span { display: inline-block; animation: huruf .6s calc(var(--i) * .07s) cubic-bezier(.2,1.5,.4,1) backwards, ombak 5s calc(1.5s + var(--i) * .08s) ease-in-out infinite; }
+.tebasan { height: 5px; margin-top: 4px; width: 13rem; background: linear-gradient(90deg, #111 55%, #e8192c 55%, #e8192c); clip-path: polygon(0 40%, 100% 0, 96% 100%, 0 70%); animation: tebas .7s .7s ease-out backwards; transform-origin: left; }
+.subjudul { margin-top: 4px; font-size: .95rem; letter-spacing: .35em; animation: muncul 1s 1.1s ease backwards; }
+@keyframes huruf { from { opacity: 0; transform: translateY(-24px) rotate(-18deg) scale(1.6); } }
+@keyframes ombak { 0%, 14%, 100% { translate: 0 0; } 7% { translate: 0 -6px; } }
+@keyframes tebas { from { transform: scaleX(0); } }
+@keyframes muncul { from { opacity: 0; letter-spacing: .8em; } }

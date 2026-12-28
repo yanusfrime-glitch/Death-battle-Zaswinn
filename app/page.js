@@ -595,7 +595,15 @@ function Arena() {
       <div className="flex h-dvh flex-col">
       <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto max-w-md space-y-5 p-4 pb-8">
-        <header className="pr-16"><h1 className="judul text-3xl leading-none">AI <span className="text-merah">Death Battle</span></h1></header>
+        <header className="pr-16">
+          <h1 aria-label="ZaswinDBA" className="logo judul text-5xl leading-none">
+            {[..."ZaswinDBA"].map((h, i) => (
+              <span key={i} aria-hidden="true" className={i > 5 ? "text-merah" : ""} style={{ "--i": i }}>{h}</span>
+            ))}
+          </h1>
+          <div aria-hidden="true" className="tebasan" />
+          <p className="subjudul judul">Death Battle Arena</p>
+        </header>
         {isi}
         </div>
       </main>
