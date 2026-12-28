@@ -45,7 +45,13 @@ export async function POST(req) {
       return Response.json({ info });
     }
 
-    const pemain = { nama: bersih(b.nama, 20) || "Anonim", char: bersih(b.char), versi: bersih(b.versi) };
+    // Kompatibel dengan page.js yang mengirim pick: { name, version }
+    const pick = b.pick && typeof b.pick === "object" ? b.pick : {};
+    const pemain = {
+      nama: bersih(b.nama, 20) || "Anonim",
+      char: bersih(b.char ?? pick.name ?? pick.char),
+      versi: bersih(b.versi ?? pick.version ?? pick.versi)
+    };
 
     if (b.aksi === "buat") {
       if (!pemain.char) return gagal("Pilih karakter dulu.");
