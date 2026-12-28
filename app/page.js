@@ -635,10 +635,20 @@ function Arena() {
     );
   else if (tab === "turnamen")
     isi = <section className="panel raster p-6 text-center"><h2 className="judul text-4xl">Mode Turnamen</h2><p className="balon mt-4">Segera hadir! TUNGGU YA!</p></section>;
+  
   else if (tab === "online")
     isi = <Online pick={p1} setPick={(v) => ubah("p1", v)} onHasil={(d) => { setResult(d); setTab("arena"); document.querySelector("main")?.scrollTo(0, 0); }} />;
+  else if (tab === "room")
+    isi = (
+      <Debat
+        pick={p1}
+        setPick={(v) => ubah("p1", v)}
+        Roster={Roster}
+      />
+    );
   else if (result)
     isi = <Hasil key={result.story} result={result} ulang={() => setResult(null)} />;
+    
   else
     isi = (
       <>
