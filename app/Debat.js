@@ -51,9 +51,26 @@ export default function Debat({ pick, setPick, Roster }) {
   const [pesan, setPesan] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const juriMulaiRef = useRef("");
+  const [cari, setCari] = useState(false); // panel tanya AI terbuka
+  const [tanya, setTanya] = useState("");
+  const [obrolan, setObrolan] = useState([]);
+  const [mikir, setMikir] = useState(false);
   const infoKe = useRef(0); // untuk mengabaikan jawaban info yang sudah ditutup
 
-  const tutupInfo = () => { infoKe.current++; setInfo(""); };
+  const tutupInfo = () => { infoKe.current++; setInfo(""); setCari(false); };
+
+  const tanyaAI = async (e) => {
+    e.preventDefault();
+    const q = tanya.trim();
+    if (!q || mikir) return;
+    setMikir(true);
+    setTanya("");
+    let j;
+    try { j = (await panggil({ aksi: "tanya", tanya: q, ...sesi })).jawab; }
+    catch (err) { j = err.message; }
+    setObrolan((o) => [...o, { q, j }]);
+    setMikir(false);
+  };
 
   const hasilRef = useRef(null);
   // begitu putusan keluar: hapus pesan "juri sedang menilai" dan geser ke hasil
@@ -70,6 +87,8 @@ export default function Debat({ pick, setPick, Roster }) {
 
   const simpan = (s) => {
     infoKe.current++;
+    setCari(false);
+    setObrolan([]);
     setSesi(s);
     setRoom(null);
     setPesan("");
@@ -214,6 +233,7 @@ export default function Debat({ pick, setPick, Roster }) {
 
   const lihatInfo = async (sisi) => {
     const no = ++infoKe.current;
+    setCari(false);
     setPesan("");
     setInfo("Mencari info karakter...");
     try {
@@ -286,21 +306,48 @@ export default function Debat({ pick, setPick, Roster }) {
         </div>
       )}
 
-      {info && (
-        <div className="panel fixed inset-x-3 bottom-24 z-50 mx-auto max-w-xl space-y-2 rounded-2xl p-3 text-left" role="dialog" aria-label="Info karakter">
-          {/* bersihkan tanda markdown dan pecah jadi poin */}
-          {info === "Mencari info karakter..." ? (
-            <div role="status" className="space-y-2">
-              <p className="judul animate-pulse">Mencari info karakter...</p>
-              {["w-full", "w-5/6", "w-2/3"].map((w) => <div key={w} className={"h-3 animate-pulse rounded bg-black/15 " + w} />)}
-            </div>
-          ) : (<>
-          <div className="max-h-[50vh] overflow-y-auto whitespace-pre-line text-sm leading-relaxed">
-            {info.replace(/\*+|^#+\s*/gm, "").replace(/\s+(?=\d\.\s)/g, "\n\n").replace(/\s+(?=(Feat|Kemampuan|Kelemahan|Tier|Kekuatan|Kecepatan|Daya tahan)[^.:\n]{0,20}:)/g, "\n\n")}
+      <button type="button" className="tombol w-full" onClick={() => setCari(true)}>🔎 Tanya AI soal karakter</button>
+
+      {(info || cari) && (
+        <div className="panel fixed inset-x-3 bottom-24 z-50 mx-auto flex max-h-[65vh] max-w-xl flex-col overflow-hidden rounded-2xl text-left" role="dialog" aria-label="Info karakter">
+          <div className="flex items-center justify-between gap-2 border-b-[3px] border-black bg-red-600 px-3 py-2 text-white">
+            <p className="judul min-w-0 text-xl">{cari ? "🔎 TANYA AI" : info.includes(": ") ? info.slice(0, info.indexOf(": ")) : "INFO KARAKTER"}</p>
+            <button type="button" aria-label="Tutup" className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-black bg-white text-xl font-black text-black" onClick={tutupInfo}>×</button>
           </div>
-          <p className="text-xs opacity-70">Info dari AI, bisa salah. Cek lagi sebelum dipakai debat.</p>
-          </>)}
-          <button type="button" className="tombol w-full" onClick={tutupInfo}>× Tutup info</button>
+          <div className="min-h-0 space-y-2 overflow-y-auto p-3 text-sm leading-relaxed">
+            {cari ? (<>
+              {!obrolan.length && !mikir && <p className="opacity-70">Contoh: &quot;Thor kekuatannya apa?&quot;</p>}
+              {obrolan.map((o, i) => (
+                <div key={i} className="space-y-2">
+                  <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm border-2 border-black bg-[#d9fdd3] px-3 py-2 text-black">{o.q}</p>
+                  <p className="w-fit max-w-[92%] whitespace-pre-line rounded-2xl rounded-bl-sm border-2 border-black bg-white px-3 py-2 text-black">{o.j}</p>
+                </div>
+              ))}
+              {mikir && <p role="status" className="judul animate-pulse">AI lagi nyari...</p>}
+            </>) : info === "Mencari info karakter..." ? (
+              <div role="status" className="space-y-2">
+                <p className="judul animate-pulse">Mencari info karakter...</p>
+                {["w-full", "w-5/6", "w-2/3"].map((w) => <div key={w} className={"h-3 animate-pulse rounded bg-black/15 " + w} />)}
+              </div>
+            ) : (
+              info.slice(info.indexOf(": ") + 2).replace(/[*#]/g, "").split(/\n+/).filter(Boolean).map((baris, i) => {
+                const m = baris.match(/^\s*(Tier|Kekuatan|Kecepatan|Kemampuan|Kelemahan|Feat)\s*:\s*(.*)$/i);
+                return m ? (
+                  <div key={i} className="rounded-xl border-2 border-black bg-white p-2 text-black">
+                    <span className="judul inline-block rounded-md bg-black px-2 text-white">{m[1].toUpperCase()}</span>
+                    <p className="mt-1">{m[2]}</p>
+                  </div>
+                ) : <p key={i}>{baris}</p>;
+              })
+            )}
+            <p className="text-xs opacity-70">Info dari AI, bisa salah. Cek lagi sebelum dipakai debat.</p>
+          </div>
+          {cari && (
+            <form onSubmit={tanyaAI} className="flex gap-2 border-t-[3px] border-black p-2">
+              <input className="isian min-w-0 flex-1" maxLength={200} placeholder="Tanya soal karakter..." value={tanya} onChange={(e) => setTanya(e.target.value)} />
+              <button type="submit" className="tombol merah shrink-0" disabled={mikir || !tanya.trim()}>Cari</button>
+            </form>
+          )}
         </div>
       )}
 
