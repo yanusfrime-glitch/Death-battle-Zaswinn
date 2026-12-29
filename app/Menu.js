@@ -2,11 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 
 const GAYA = `main header{padding-left:3.5rem}
+.m-garis{position:absolute;inset:-150%;background:repeating-conic-gradient(#fff3 0 3deg,transparent 3deg 11deg);animation:m-putar 40s linear infinite;pointer-events:none}
+@keyframes m-putar{to{rotate:1turn}}
 .m-masuk{animation:m-masuk .35s cubic-bezier(.22,1,.36,1) backwards}
 @keyframes m-masuk{from{opacity:0;transform:translateY(14px) scale(.97)}}
 .m-titik{animation:m-titik 1.2s ease-in-out infinite alternate}
 @keyframes m-titik{to{scale:1.35}}
-@media (prefers-reduced-motion:reduce){.m-masuk,.m-titik{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.m-masuk,.m-titik,.m-garis{animation:none}}`;
 
 const jam = (w) => new Date(w).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const baca = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
@@ -28,6 +30,15 @@ export default function Menu() {
   const ketuk = useRef({ n: 0, t: 0 });
   const [pintu, setPintu] = useState(false); // tab admin tersembunyi
   const area = useRef(null);
+  const [geser, setGeser] = useState(0); // geser ke kiri untuk menutup
+  const awal = useRef(null);
+  const mulai = (e) => { awal.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
+  const gerak = (e) => {
+    if (!awal.current) return;
+    const dx = e.touches[0].clientX - awal.current.x, dy = e.touches[0].clientY - awal.current.y;
+    setGeser(dx < 0 && Math.abs(dx) > Math.abs(dy) ? dx : 0);
+  };
+  const lepas = () => { if (geser < -80) setBuka(false); setGeser(0); awal.current = null; };
   const [ruang, setRuang] = useState("publik"); // publik atau privat
   const privat = ruang === "privat";
   const daftar = data.pesan.filter((p) => !!p.privat === privat);
@@ -92,13 +103,14 @@ export default function Menu() {
         {kabar > dilihat && <span aria-label="Ada kabar baru" className="m-titik absolute -right-1 -top-1 size-4 rounded-full border-2 border-white bg-red-600" />}
       </button>
       <div className={"fixed inset-0 z-50 bg-black/50 transition-opacity duration-300 " + (buka ? "" : "pointer-events-none opacity-0")} onClick={() => setBuka(false)} />
-      <aside inert={!buka} className={"fixed inset-y-0 left-0 z-50 flex w-[90%] max-w-sm flex-col overflow-hidden rounded-r-3xl border-r-4 border-black bg-[#efe9df] text-black transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] " + (buka ? "" : "-translate-x-full")}>
-        <div className="flex items-center justify-between border-b-4 border-black bg-red-600 px-4 py-3 text-white">
-          <div onClick={ketukJudul} className="select-none">
-            <p className="judul text-3xl leading-none">MENU</p>
+      <aside inert={!buka} onTouchStart={mulai} onTouchMove={gerak} onTouchEnd={lepas} onTouchCancel={lepas} style={buka && geser ? { transform: `translateX(${geser}px)`, transition: "none" } : { touchAction: "pan-y" }} className={"fixed inset-y-0 left-0 z-50 flex w-[90%] max-w-sm flex-col overflow-hidden rounded-r-3xl border-r-4 border-black bg-[#efe9df] text-black transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] " + (buka ? "" : "-translate-x-full")}>
+        <div className="relative flex shrink-0 items-center justify-between overflow-hidden bg-red-600 px-4 pb-6 pt-3 text-white [clip-path:polygon(0_0,100%_0,100%_100%,0_calc(100%-14px))]">
+          <span aria-hidden="true" className="m-garis" />
+          <div onClick={ketukJudul} className="relative select-none">
+            <p className="judul -rotate-3 text-5xl leading-none [text-shadow:3px_3px_0_#111]">MENU</p>
             <p className="text-xs font-bold opacity-90">{data.admin ? "Mode admin" : "ZaswinDBA"}</p>
           </div>
-          <button type="button" aria-label="Tutup menu" className="grid size-10 place-items-center rounded-full border-2 border-black bg-white text-xl font-black text-black" onClick={() => setBuka(false)}>×</button>
+          <button type="button" aria-label="Tutup menu" className="relative grid size-10 place-items-center rounded-full border-2 border-black bg-white text-xl font-black text-black" onClick={() => setBuka(false)}>×</button>
         </div>
 
         <div className="relative m-2 flex rounded-full border-[3px] border-black bg-white p-1">
@@ -118,19 +130,20 @@ export default function Menu() {
             ))}
           </div>
         )}
-        {tab === "chat" && privat && <p className="px-3 text-center text-xs opacity-70">{data.admin ? "Pesan pribadi dari pemain, balasanmu cuma dilihat pengirimnya." : "Cuma kamu dan admin yang bisa lihat."}</p>}
+        {tab === "chat" && privat && <p className="px-3 text-center text-sm">{data.admin ? "Pesan pribadi dari pemain, balasanmu cuma dilihat pengirimnya." : "Cuma kamu dan admin yang bisa lihat."}</p>}
 
         <div ref={area} key={tab + ruang} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3">
-          {tab === "chat" && [...daftar].reverse().map((p) => (
-            <div key={p.id} className={"m-masuk flex flex-col gap-1 " + (p.punyaku ? "items-end" : "items-start")}>
-              <div className={"max-w-[88%] rounded-2xl border-2 border-black px-3 py-2 text-sm shadow-[2px_2px_0_#111] " + (p.punyaku ? "rounded-br-sm bg-[#d9fdd3]" : "rounded-bl-sm bg-white")}>
-                <p className="text-xs font-black text-red-700">{p.punyaku ? "Kamu" : p.nama} <span className="text-black/50">· {p.jenis}</span></p>
+          {tab === "chat" && [...daftar].reverse().map((p, i) => (
+            <div key={p.id} style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }} className={"m-masuk flex flex-col gap-1 " + (p.punyaku ? "items-end" : "items-start")}>
+              <div className={"relative max-w-[85%] rounded-2xl border-2 border-black px-3 py-2 text-sm shadow-[2px_2px_0_#111] " + (p.punyaku ? "rounded-br-sm bg-[#111] text-white" : "ml-10 rounded-bl-sm bg-white")}>
+                {!p.punyaku && <span aria-hidden="true" className="judul absolute -left-10 bottom-0 grid size-8 place-items-center rounded-full border-2 border-black bg-red-600 text-lg text-white">{p.nama.charAt(0).toUpperCase()}</span>}
+                <p className={"judul text-lg leading-tight " + (p.punyaku ? "text-yellow-300" : "text-red-600")}>{p.nama} <span className="text-sm opacity-70">· {p.jenis}</span></p>
                 <p className="whitespace-pre-wrap break-words">{p.teks}</p>
-                <p className="text-right text-[10px] text-black/50">{jam(Number(p.id.split("-")[0]))}</p>
+                <p className="text-right text-xs opacity-70">{jam(Number(p.id.split("-")[0]))}</p>
               </div>
               {p.balasan && (
                 <div className="ml-4 max-w-[85%] rounded-2xl rounded-tl-sm border-2 border-black bg-[#111] px-3 py-2 text-sm text-white">
-                  <p className="text-xs font-black text-yellow-300">ADMIN ✔️✔️</p>
+                  <p className="text-xs font-black text-yellow-300">Admin Zasky ✔️✔️</p>
                   <p className="whitespace-pre-wrap break-words">{p.balasan}</p>
                 </div>
               )}
