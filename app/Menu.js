@@ -84,7 +84,10 @@ export default function Menu() {
   const privat = ruang === "privat";
   const [lihatDaftar, setLihatDaftar] = useState(true); // daftar pilihan atau isinya
   const [ciut, setCiut] = useState(false);
-  const daftar = data.pesan.filter((p) => !!p.privat === privat);
+  const daftar = data.pesan.filter((p) => !!p.privat === privat && p.jenis !== "Karakter");
+  const usulan = data.pesan.filter((p) => p.jenis === "Karakter" && !p.privat).sort((a, z) => z.setuju - a.setuju);
+  const [usul, setUsul] = useState("");
+  const [riwayat, setRiwayat] = useState([]);
 
   const panggil = async (isi = {}, pakaiSandi = data.admin ? sandi : "", diam = false) => {
     if (!diam) { setSibuk(true); setInfo(""); }
@@ -141,11 +144,11 @@ export default function Menu() {
   }, []);
   const waktuIsi = (kunci) => kunci === "umum"
     ? data.umum.map((u) => u.waktu)
-    : data.pesan.filter((p) => !!p.privat === (kunci === "privat"))
+    : data.pesan.filter((p) => !!p.privat === (kunci === "privat") && p.jenis !== "Karakter")
         .map((p) => Math.max(p.punyaku ? 0 : Number(p.id.split("-")[0]), p.waktuBalas || 0));
   const belum = (kunci) => (sudah ? waktuIsi(kunci).filter((w) => w > (sudah[kunci] || 0)).length : 0);
   useEffect(() => {
-    if (!buka || lihatDaftar || !sudah || tab === "admin") return;
+    if (!buka || lihatDaftar || !sudah || (tab !== "chat" && tab !== "umum")) return;
     const kunci = tab === "umum" ? "umum" : ruang;
     const baru = Math.max(0, ...waktuIsi(kunci));
     if (baru <= (sudah[kunci] || 0)) return;
@@ -157,6 +160,8 @@ export default function Menu() {
     { ikon: "💬", label: "Chat Publik", tab: "chat", ruang: "publik", n: belum("publik") },
     { ikon: "🔒", label: "Chat Pribadi", tab: "chat", ruang: "privat", n: belum("privat") },
     { ikon: "📢", label: "Pengumuman", tab: "umum", n: belum("umum") },
+    { ikon: "📜", label: "Riwayat Battle", tab: "riwayat" },
+    { ikon: "➕", label: "Request Karakter", tab: "request" },
     ...(pintu || data.admin ? [{ ikon: "🔑", label: "Admin", tab: "admin" }] : []),
   ];
   const aktif = (m) => tab === m.tab && (!m.ruang || ruang === m.ruang);
@@ -183,7 +188,8 @@ export default function Menu() {
   };
   const [ulang, setUlang] = useState(0);
   const putarInfo = () => { setUlang((n) => n + 1); bunyiInfo(); };
-  const pilih = (m) => { if (m.tab === "umum") bunyiInfo(); setTab(m.tab); if (m.ruang) setRuang(m.ruang); setLihatDaftar(false); };
+  const pilih = (m) => { if (m.tab === "umum") bunyiInfo();
+    if (m.tab === "riwayat") { try { setRiwayat(JSON.parse(baca("riwayat")) || []); } catch { setRiwayat([]); } } setTab(m.tab); if (m.ruang) setRuang(m.ruang); setLihatDaftar(false); };
   const chip = (aktif) => "rounded-full border-2 border-black px-3 py-1 text-xs font-bold transition-colors " + (aktif ? "bg-red-600 text-white" : "bg-white");
 
   return (
@@ -250,6 +256,41 @@ export default function Menu() {
           ))}
           {tab === "chat" && !daftar.length && <p className="p-6 text-center text-sm">{sibuk ? "Memuat..." : "Belum ada pesan. Jadi yang pertama!"}</p>}
 
+          {tab === "riwayat" && (<>
+            {riwayat.map((r, i) => {
+              const h = r.hasil, menang = h[h.winner]?.name;
+              return (
+                <div key={r.waktu} style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }} className="m-masuk rounded-2xl border-[3px] border-black bg-white p-3 shadow-[4px_4px_0_#111]">
+                  <p className="judul text-xl leading-tight">{h.p1.name} <span className="text-red-600">VS</span> {h.p2.name}</p>
+                  <p className="text-sm">🏆 {menang}</p>
+                  <p className="text-right text-xs opacity-70">{jam(r.waktu)}</p>
+                  <div className="mt-2 flex gap-2">
+                    <button type="button" className={chip(true)} onClick={() => { window.dispatchEvent(new CustomEvent("buka-riwayat", { detail: h })); setBuka(false); }}>Buka</button>
+                    <button type="button" className={chip(false)} onClick={async () => {
+                      const teks = `${h.p1.name} VS ${h.p2.name}, pemenangnya ${menang}! ${location.origin}`;
+                      try { if (navigator.share) await navigator.share({ text: teks }); else { await navigator.clipboard.writeText(teks); setInfo("Teks disalin."); } } catch {}
+                    }}>Bagikan</button>
+                  </div>
+                </div>
+              );
+            })}
+            {!riwayat.length && <p className="p-6 text-center">Belum ada battle. Mainkan satu dulu di Arena!</p>}
+          </>)}
+
+          {tab === "request" && (<>
+            {usulan.map((p, i) => (
+              <div key={p.id} style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }} className="m-masuk flex items-center gap-2 rounded-2xl border-[3px] border-black bg-white p-3 shadow-[4px_4px_0_#111]">
+                <div className="min-w-0 flex-1">
+                  <p className="judul break-words text-xl leading-tight">{p.teks}</p>
+                  <p className="text-xs opacity-70">usul {p.nama}</p>
+                </div>
+                <button type="button" disabled={sibuk} className={chip(false) + " shrink-0 active:scale-90"} onClick={() => panggil({ aksi: "setuju", id: p.id })}>👍 {p.setuju}</button>
+                {data.admin && <button type="button" aria-label="Hapus usulan" disabled={sibuk} className={chip(false)} onClick={() => panggil({ aksi: "hapus", id: p.id })}>🗑️</button>}
+              </div>
+            ))}
+            {!usulan.length && <p className="p-6 text-center">{sibuk ? "Memuat..." : "Belum ada usulan. Usulkan jagoanmu!"}</p>}
+          </>)}
+
           {tab === "umum" && (<>
             {data.admin && (<>
               <textarea className="isian" rows={3} maxLength={500} placeholder="Tulis pengumuman" value={balas.umum ?? ""} onChange={(e) => setBalas({ ...balas, umum: e.target.value })} />
@@ -285,6 +326,21 @@ export default function Menu() {
             </form>
           ))}
         </div>}
+
+        {!lihatDaftar && tab === "request" && (
+          <form className="space-y-2 border-t-4 border-black bg-white p-2" onSubmit={async (e) => {
+            e.preventDefault();
+            if (sibuk || usul.trim().length < 2) return;
+            tulis("menu-nama", form.nama);
+            if (await panggil({ aksi: "kirim", nama: form.nama, teks: usul, jenis: "Karakter", privat: false })) setUsul("");
+          }}>
+            <input aria-label="Nama" className="w-full border-b-2 border-black bg-transparent px-1 text-sm outline-none" placeholder="Namamu" maxLength={20} value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} />
+            <div className="flex gap-2">
+              <input className="isian min-w-0 flex-1" maxLength={80} placeholder="Nama karakter (dan asalnya)" value={usul} onChange={(e) => setUsul(e.target.value)} />
+              <button type="submit" aria-label="Kirim usulan" className="grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-black bg-red-600 text-xl text-white active:scale-90 disabled:opacity-40" disabled={sibuk || usul.trim().length < 2}>➤</button>
+            </div>
+          </form>
+        )}
 
         {!lihatDaftar && tab === "chat" && !data.admin && (
           <form onSubmit={kirim} className="space-y-2 border-t-4 border-black bg-white p-2">

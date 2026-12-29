@@ -467,6 +467,13 @@ function Hasil({ result, ulang }) {
   const { p1, p2 } = result;
   const buka = (t) => { setTab(t); document.querySelector("main")?.scrollTo(0, 0); };
   const angka = (v) => Math.min(100, Math.max(0, Number(v) || 0));
+  // simpan 20 battle terakhir di HP ini, dibuka lewat menu Riwayat
+  useEffect(() => {
+    try {
+      const lama = JSON.parse(localStorage.getItem("riwayat")) || [];
+      if (!lama.some((r) => r.hasil.story === result.story)) localStorage.setItem("riwayat", JSON.stringify([{ waktu: Date.now(), hasil: result }, ...lama].slice(0, 20)));
+    } catch {}
+  }, [result]);
   return (
     <>
       <div className="sticky top-0 z-30 grid grid-cols-4 gap-1 bg-[#f4f1ea] py-2">
@@ -617,6 +624,11 @@ function Arena() {
   useEffect(() => {
     if (new URLSearchParams(location.search).has("room")) setTab("online");
     if (new URLSearchParams(location.search).has("debat")) setTab("room");
+  }, []);
+  useEffect(() => {
+    const buka = (e) => { batal.current?.abort(); setResult(e.detail); setTab("arena"); document.querySelector("main")?.scrollTo(0, 0); };
+    addEventListener("buka-riwayat", buka);
+    return () => removeEventListener("buka-riwayat", buka);
   }, []);
 
   let isi;
