@@ -8,7 +8,7 @@ const KATEGORI = {
   Marvel: ["Thanos", "Hulk", "Thor", "Iron Man", "Spider-Man", "Doctor Strange", "Wolverine", "Deadpool", "Captain America", "Scarlet Witch", "Magneto", "Galactus", "Silver Surfer", "Loki", "Venom", "Carnage", "Black Panther", "Doctor Doom", "Phoenix", "Ghost Rider", "Daredevil", "Punisher", "Vision", "Ultron", "Sentry", "Odin"],
   DC: ["Superman", "Batman", "The Flash", "Wonder Woman", "Darkseid", "Green Lantern", "Shazam", "Aquaman", "Joker", "Doctor Manhattan", "Black Adam", "Martian Manhunter", "Cyborg", "Supergirl", "Doomsday", "Lex Luthor", "Zatanna", "John Constantine", "The Spectre", "Lobo", "Nightwing", "Reverse-Flash"],
   Komik: ["Invincible", "Omni-Man", "Spawn", "Hellboy"],
-  Kartun: ["Aang", "Korra", "Ben Tennyson", "Samurai Jack", "Rick Sanchez", "SpongeBob", "Bill Cipher", "Finn the Human", "Steven Universe", "Optimus Prime", "Zuko", "Toph Beifong", "Jake the Dog", "Princess Bubblegum", "Dipper Pines", "Stanford Pines", "Danny Phantom", "Raven", "Starfire", "He-Man", "She-Ra", "Tom Cat", "Jerry Mouse", "Bugs Bunny", "Shrek", "Kim Possible"],
+  Kartun: ["Upin", "Ipin", "Aang", "Korra", "Ben Tennyson", "Samurai Jack", "Rick Sanchez", "SpongeBob", "Bill Cipher", "Finn the Human", "Steven Universe", "Optimus Prime", "Zuko", "Toph Beifong", "Jake the Dog", "Princess Bubblegum", "Dipper Pines", "Stanford Pines", "Danny Phantom", "Raven", "Starfire", "He-Man", "She-Ra", "Tom Cat", "Jerry Mouse", "Bugs Bunny", "Shrek", "Kim Possible"],
   Game: ["Kratos", "Doom Slayer", "Dante", "Vergil", "Sonic", "Mario", "Link", "Sephiroth"],
   SCP: ["SCP-682", "SCP-173", "SCP-096", "SCP-049", "SCP-999", "SCP-3812", "SCP Scarlet King", "SCP-106", "SCP-076", "SCP-079", "SCP-087", "SCP-939", "SCP-2317", "SCP-3008", "SCP-073", "SCP-105", "SCP-343", "SCP-1048"],
   WoD: ["Caine (WoD)", "Lilith (WoD)", "Saulot (WoD)", "Zapathasura (WoD)", "Samuel Haight (WoD)", "The Wyrm (WoD)", "Absimiliard (WoD)", "Ennoia (WoD)", "Augustus Giovanni (WoD)", "Tzimisce (WoD)", "Lasombra (WoD)", "Set (WoD)", "Haqim (WoD)", "Ventrue (WoD)", "Malkav (WoD)", "The Weaver (WoD)", "The Wild (WoD)"],
@@ -21,7 +21,7 @@ const BUKAN_ANIME = Object.entries(KATEGORI).filter(([k]) => k !== "Anime" && k 
 const cache = new Map();
 const norm = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
 
-const JUDUL_WIKI = { Kratos: "Kratos (God of War)", "Doom Slayer": "Doomguy", Superman: "Superman", Batman: "Batman", "The Flash": "Flash (DC Comics character)", "Wonder Woman": "Wonder Woman", Thanos: "Thanos", Hulk: "Hulk", Thor: "Thor (Marvel Comics)", "Iron Man": "Iron Man", "Spider-Man": "Spider-Man", "Doctor Strange": "Doctor Strange", Wolverine: "Wolverine (character)", Deadpool: "Deadpool", Dante: "Dante (Devil May Cry)", Vergil: "Vergil (Devil May Cry)", Sonic: "Sonic the Hedgehog (character)", Mario: "Mario", Link: "Link (The Legend of Zelda)", Sephiroth: "Sephiroth (Final Fantasy)", Godzilla: "Godzilla", "Captain America": "Captain America", "Scarlet Witch": "Scarlet Witch", Magneto: "Magneto (Marvel Comics)", Galactus: "Galactus", "Silver Surfer": "Silver Surfer", Darkseid: "Darkseid", "Green Lantern": "Green Lantern", Shazam: "Captain Marvel (DC Comics)", Aquaman: "Aquaman", Joker: "Joker (character)", "Doctor Manhattan": "Doctor Manhattan", Invincible: "Invincible (character)", "Omni-Man": "Omni-Man", Spawn: "Spawn (character)", Hellboy: "Hellboy", Aang: "Aang", Korra: "Korra", "Ben Tennyson": "Ben Tennyson", "Samurai Jack": "Samurai Jack", "Rick Sanchez": "Rick Sanchez", SpongeBob: "SpongeBob SquarePants (character)", "Bill Cipher": "Bill Cipher", "Finn the Human": "Finn the Human", "Steven Universe": "Steven Universe (character)", "Optimus Prime": "Optimus Prime", "Loki": "Loki (Marvel Comics)", "Venom": "Venom (character)", "Carnage": "Carnage (character)", "Black Panther": "Black Panther (character)", "Doctor Doom": "Doctor Doom", "Phoenix": "Jean Grey", "Vision": "Vision (Marvel Comics)", "Sentry": "Sentry (Robert Reynolds)", "Odin": "Odin (Marvel Comics)", "Cyborg": "Cyborg (DC Comics)", "Doomsday": "Doomsday (DC Comics)", "Lobo": "Lobo (DC Comics)", "Raven": "Raven (DC Comics)", "Starfire": "Starfire (Teen Titans)", "Spectre": "Spectre (DC Comics character)", "The Spectre": "Spectre (DC Comics character)", "Punisher": "Punisher", "Zuko": "Zuko", "She-Ra": "She-Ra", "Shrek": "Shrek (character)", "Tom Cat": "Tom Cat", "Jerry Mouse": "Jerry Mouse" };
+const JUDUL_WIKI = { Kratos: "Kratos (God of War)", "Doom Slayer": "Doomguy", Superman: "Superman", Batman: "Batman", "The Flash": "Flash (DC Comics character)", "Wonder Woman": "Wonder Woman", Thanos: "Thanos", Hulk: "Hulk", Thor: "Thor (Marvel Comics)", "Iron Man": "Iron Man", "Spider-Man": "Spider-Man", "Doctor Strange": "Doctor Strange", Wolverine: "Wolverine (character)", Deadpool: "Deadpool", Dante: "Dante (Devil May Cry)", Vergil: "Vergil (Devil May Cry)", Sonic: "Sonic the Hedgehog (character)", Mario: "Mario", Link: "Link (The Legend of Zelda)", Sephiroth: "Sephiroth (Final Fantasy)", Godzilla: "Godzilla", "Captain America": "Captain America", "Scarlet Witch": "Scarlet Witch", Magneto: "Magneto (Marvel Comics)", Galactus: "Galactus", "Silver Surfer": "Silver Surfer", Darkseid: "Darkseid", "Green Lantern": "Green Lantern", Shazam: "Captain Marvel (DC Comics)", Aquaman: "Aquaman", Joker: "Joker (character)", "Doctor Manhattan": "Doctor Manhattan", Invincible: "Invincible (character)", "Omni-Man": "Omni-Man", Spawn: "Spawn (character)", Hellboy: "Hellboy", Aang: "Aang", Korra: "Korra", "Ben Tennyson": "Ben Tennyson", "Samurai Jack": "Samurai Jack", "Rick Sanchez": "Rick Sanchez", SpongeBob: "SpongeBob SquarePants (character)", "Bill Cipher": "Bill Cipher", "Finn the Human": "Finn the Human", "Steven Universe": "Steven Universe (character)", "Optimus Prime": "Optimus Prime", "Upin": "Upin & Ipin", "Ipin": "Upin & Ipin", "Kim Possible": "Kim Possible (character)", "Loki": "Loki (Marvel Comics)", "Venom": "Venom (character)", "Carnage": "Carnage (character)", "Black Panther": "Black Panther (character)", "Doctor Doom": "Doctor Doom", "Phoenix": "Phoenix Force (comics)", "Vision": "Vision (Marvel Comics)", "Sentry": "Sentry (Robert Reynolds)", "Odin": "Odin (Marvel Comics)", "Cyborg": "Cyborg (DC Comics)", "Doomsday": "Doomsday (DC Comics)", "Lobo": "Lobo (DC Comics)", "Raven": "Raven (DC Comics)", "Starfire": "Starfire (Teen Titans)", "Spectre": "Spectre (DC Comics character)", "The Spectre": "Spectre (DC Comics character)", "Punisher": "Punisher", "Zuko": "Zuko", "She-Ra": "She-Ra", "Shrek": "Shrek (character)", "Tom Cat": "Tom Cat", "Jerry Mouse": "Jerry Mouse" };
 
 // gabungkan banyak nama dalam satu permintaan supaya tidak kena batas AniList
 let antrean = [], jadwal;
@@ -37,7 +37,7 @@ async function kirimAntrean() {
   const semua = antrean.splice(0);
   for (let i = 0; i < semua.length; i += 12) {
     const bagian = semua.slice(i, i + 12);
-    const query = `query(${bagian.map((_, n) => `$q${n}:String`)}){${bagian.map((_, n) => `c${n}:Character(search:$q${n},sort:FAVOURITES_DESC){name{full}image{large}}`).join(" ")}}`;
+    const query = `query(${bagian.map((_, n) => `$q${n}:String`)}){${bagian.map((_, n) => `c${n}:Page(perPage:1){characters(search:$q${n},sort:FAVOURITES_DESC){name{full}image{large}}}`).join(" ")}}`;
     const variables = Object.fromEntries(bagian.map((x, n) => [`q${n}`, x.name]));
     let data = {};
     for (let coba = 0; coba < 3; coba++) {
@@ -48,7 +48,7 @@ async function kirimAntrean() {
       await new Promise((r) => setTimeout(r, 20000));
     }
     bagian.forEach((x, n) => {
-      const c = data[`c${n}`];
+      const c = data?.[`c${n}`]?.characters?.[0];
       const cocok = c && norm(x.name).split(" ").some((k) => k.length > 2 && norm(c.name.full).includes(k));
       x.selesai(cocok ? c.image.large : "");
     });
@@ -64,6 +64,8 @@ const SERI = {
   "Jotaro Kujo": ["JoJo no Kimyou na Bouken: Stardust Crusaders", "joutarou|jotaro"],
   "Ainz Ooal Gown": ["Overlord", "ainz|momonga"],
   Kirito: ["Sword Art Online", "kirito|kazuto"],
+  Pain: ["Naruto: Shippuuden", "pain|nagato"],
+  Sora: ["No Game No Life", "^sora"],
 };
 
 async function dariSeri(name) {
@@ -97,7 +99,7 @@ async function cariFoto(name) {
   }
   const cari = JUDUL_WIKI[name]
     ? `titles=${encodeURIComponent(JUDUL_WIKI[name])}&redirects=1&pilicense=any`
-    : `generator=search&gsrlimit=1&gsrsearch=${encodeURIComponent(name)}`;
+    : `generator=search&gsrlimit=1&pilicense=any&gsrsearch=${encodeURIComponent(name + " character")}`;
   try {
     const d = await (await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&pithumbsize=500&${cari}`)).json();
     return Object.values(d.query?.pages ?? {})[0]?.thumbnail?.source ?? "";
@@ -132,9 +134,9 @@ function Face({ name, className }) {
     const t = setTimeout(() => {
       if (!cache.has(name)) {
         let lama = "";
-        try { lama = localStorage.getItem("foto:" + name) ?? ""; } catch {}
+        try { lama = localStorage.getItem("foto2:" + name) ?? ""; } catch {}
         cache.set(name, lama ? Promise.resolve(lama) : cariFoto(name).then((u) => {
-          try { if (u) localStorage.setItem("foto:" + name, u); } catch {}
+          try { if (u) localStorage.setItem("foto2:" + name, u); } catch {}
           return u;
         }));
       }
