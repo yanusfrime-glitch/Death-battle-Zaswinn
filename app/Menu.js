@@ -1,8 +1,18 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-// tombol ada di kiri atas, jadi judul halaman digeser sedikit
-const GAYA = `main header{padding-left:3.5rem}`;
+const GAYA = `main header{padding-left:3.5rem}
+.m-masuk{animation:m-masuk .35s cubic-bezier(.22,1,.36,1) backwards}
+@keyframes m-masuk{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.m-titik{animation:m-titik 1.2s ease-in-out infinite alternate}
+@keyframes m-titik{to{scale:1.35}}
+@media (prefers-reduced-motion:reduce){.m-masuk,.m-titik{animation:none}}`;
+
+const jam = (w) => new Date(w).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const baca = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+const tulis = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+// waktu kabar terbaru: pengumuman atau balasan untuk pesanku
+const terbaru = (d) => Math.max(0, ...d.umum.map((u) => u.waktu), ...d.pesan.filter((p) => p.punyaku).map((p) => p.waktuBalas || 0));
 
 export default function Menu() {
   const [buka, setBuka] = useState(false);
@@ -13,97 +23,157 @@ export default function Menu() {
   const [balas, setBalas] = useState({});
   const [info, setInfo] = useState("");
   const [sibuk, setSibuk] = useState(false);
+  const [dilihat, setDilihat] = useState(Infinity);
+  const [batasBaru, setBatasBaru] = useState(Infinity);
+  const ketuk = useRef({ n: 0, t: 0 });
+  const [pintu, setPintu] = useState(false); // tab admin tersembunyi
+  const area = useRef(null);
 
-  const panggil = async (isi = {}, pakaiSandi = data.admin ? sandi : "") => {
-    setSibuk(true); setInfo("");
+  const panggil = async (isi = {}, pakaiSandi = data.admin ? sandi : "", diam = false) => {
+    if (!diam) { setSibuk(true); setInfo(""); }
     let ok = false;
     try {
-      let saya = localStorage.getItem("menu-saya");
-      if (!saya) localStorage.setItem("menu-saya", (saya = crypto.randomUUID()));
+      let saya = baca("menu-saya");
+      if (!saya) tulis("menu-saya", (saya = crypto.randomUUID()));
       const res = await fetch("/api/menu", { method: "POST", body: JSON.stringify({ aksi: "lihat", saya, sandi: pakaiSandi, ...isi }) });
       const d = await res.json();
-      if (res.ok) { setData(d); ok = true; } else setInfo(d.error);
-    } catch { setInfo("Gagal terhubung."); }
-    setSibuk(false);
+      if (res.ok) { setData(d); ok = true; } else if (!diam) setInfo(d.error);
+    } catch { if (!diam) setInfo("Gagal terhubung."); }
+    if (!diam) setSibuk(false);
     return ok;
   };
-  useEffect(() => { if (buka) panggil(); }, [buka]);
 
-  const kirim = async () => {
+  useEffect(() => {
+    setDilihat(Number(baca("menu-dilihat")) || 0);
+    setForm((f) => ({ ...f, nama: baca("menu-nama") }));
+  }, []);
+  // jarang-jarang saja supaya kuota database hemat
+  useEffect(() => {
+    const cek = () => { if (!document.hidden) panggil({}, data.admin ? sandi : "", true); };
+    if (buka) panggil(); else cek();
+    const t = setInterval(cek, buka ? 20000 : 180000);
+    return () => clearInterval(t);
+  }, [buka, data.admin]);
+
+  const kabar = terbaru(data);
+  useEffect(() => {
+    if (buka && kabar > dilihat) { setDilihat(kabar); tulis("menu-dilihat", kabar); }
+  }, [buka, kabar]);
+  useEffect(() => {
+    if (buka && area.current) area.current.scrollTop = tab === "chat" ? area.current.scrollHeight : 0;
+  }, [buka, tab, data.pesan.length]);
+
+  const bukaMenu = () => { setBatasBaru(dilihat); setBuka(true); };
+  const ketukJudul = () => {
+    const k = ketuk.current, kini = Date.now();
+    k.n = kini - k.t < 1000 ? k.n + 1 : 1;
+    k.t = kini;
+    if (k.n >= 5) { setPintu(true); setTab("admin"); }
+  };
+  const kirim = async (e) => {
+    e.preventDefault();
+    if (sibuk || form.teks.trim().length < 5) return;
+    tulis("menu-nama", form.nama);
     if (await panggil({ aksi: "kirim", ...form })) setForm({ ...form, teks: "" });
   };
+
+  const tabs = [["chat", "💬 Chat"], ["umum", "📢 Info"], ...(pintu || data.admin ? [["admin", "🔑 Admin"]] : [])];
+  const posisi = Math.max(0, tabs.findIndex((t) => t[0] === tab));
+  const chip = (aktif) => "rounded-full border-2 border-black px-3 py-1 text-xs font-bold transition-colors " + (aktif ? "bg-red-600 text-white" : "bg-white");
 
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: GAYA }} />
-      <button type="button" aria-label="Buka menu" className="tombol fixed left-3 top-5 z-40 !p-2 !text-2xl" style={{ position: "fixed" }} onClick={() => setBuka(true)}>☰</button>
+      <button type="button" aria-label="Buka menu" className="tombol fixed left-3 top-5 z-40 !p-2 !text-2xl" style={{ position: "fixed" }} onClick={bukaMenu}>
+        ☰
+        {kabar > dilihat && <span aria-label="Ada kabar baru" className="m-titik absolute -right-1 -top-1 size-4 rounded-full border-2 border-white bg-red-600" />}
+      </button>
       <div className={"fixed inset-0 z-50 bg-black/50 transition-opacity duration-300 " + (buka ? "" : "pointer-events-none opacity-0")} onClick={() => setBuka(false)} />
-      <aside inert={!buka} className={"fixed inset-y-0 left-0 z-50 flex w-[88%] max-w-sm flex-col border-r-4 border-black bg-[#f4f1ea] text-black transition-transform duration-300 ease-out " + (buka ? "" : "-translate-x-full")}>
-        <div className="flex items-center justify-between border-b-4 border-black bg-red-600 p-3 text-white">
-          <p className="judul text-2xl">MENU {data.admin && "· ADMIN"}</p>
-          <button type="button" aria-label="Tutup menu" className="tombol !px-3 !py-1" onClick={() => setBuka(false)}>×</button>
+      <aside inert={!buka} className={"fixed inset-y-0 left-0 z-50 flex w-[90%] max-w-sm flex-col overflow-hidden rounded-r-3xl border-r-4 border-black bg-[#efe9df] text-black transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] " + (buka ? "" : "-translate-x-full")}>
+        <div className="flex items-center justify-between border-b-4 border-black bg-red-600 px-4 py-3 text-white">
+          <div onClick={ketukJudul} className="select-none">
+            <p className="judul text-3xl leading-none">MENU</p>
+            <p className="text-xs font-bold opacity-90">{data.admin ? "Mode admin" : "ZaswinDBA"}</p>
+          </div>
+          <button type="button" aria-label="Tutup menu" className="grid size-10 place-items-center rounded-full border-2 border-black bg-white text-xl font-black text-black" onClick={() => setBuka(false)}>×</button>
         </div>
-        <div className="grid grid-cols-3 gap-2 p-2">
-          {[["chat", "💬 Chat"], ["umum", "📢 Info"], ["admin", "🔑 Admin"]].map(([k, l]) => (
-            <button type="button" key={k} className={"tombol !text-base " + (tab === k ? "merah" : "")} onClick={() => setTab(k)}>{l}</button>
+
+        <div className="relative m-2 flex rounded-full border-[3px] border-black bg-white p-1">
+          <span className="absolute inset-y-1 left-1 rounded-full bg-red-600 transition-transform duration-300 ease-out" style={{ width: `calc((100% - .5rem) / ${tabs.length})`, transform: `translateX(${posisi * 100}%)` }} />
+          {tabs.map(([k, l]) => (
+            <button type="button" key={k} className={"judul relative flex-1 py-1 text-lg transition-colors " + (tab === k ? "text-white" : "")} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
-        {info && <p role="alert" className="mx-2 rounded-lg border-2 border-black bg-white p-2 text-sm">{info}</p>}
+        {info && <p role="alert" className="m-masuk mx-2 rounded-xl border-2 border-black bg-white p-2 text-sm">{info}</p>}
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-2">
-          {tab === "chat" && data.pesan.map((p) => (
-            <div key={p.id} className="panel space-y-2 rounded-xl p-3 text-sm">
-              <p className="font-bold">{p.nama}{p.punyaku && " (kamu)"} · {p.jenis}{p.privat && " · 🔒 pribadi"}</p>
-              <p className="whitespace-pre-wrap break-words">{p.teks}</p>
-              {p.balasan && <p className="whitespace-pre-wrap rounded-lg border-2 border-black bg-[#d9fdd3] p-2"><b>Admin:</b> {p.balasan}</p>}
-              {!p.privat && <button type="button" disabled={sibuk} className="tombol !text-sm" onClick={() => panggil({ aksi: "setuju", id: p.id })}>👍 Sependapat · {p.setuju}</button>}
+        <div ref={area} key={tab} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3">
+          {tab === "chat" && [...data.pesan].reverse().map((p) => (
+            <div key={p.id} className={"m-masuk flex flex-col gap-1 " + (p.punyaku ? "items-end" : "items-start")}>
+              <div className={"max-w-[88%] rounded-2xl border-2 border-black px-3 py-2 text-sm shadow-[2px_2px_0_#111] " + (p.punyaku ? "rounded-br-sm bg-[#d9fdd3]" : "rounded-bl-sm bg-white")}>
+                <p className="text-xs font-black text-red-700">{p.punyaku ? "Kamu" : p.nama} <span className="text-black/50">· {p.jenis}{p.privat && " · 🔒"}</span></p>
+                <p className="whitespace-pre-wrap break-words">{p.teks}</p>
+                <p className="text-right text-[10px] text-black/50">{jam(Number(p.id.split("-")[0]))}</p>
+              </div>
+              {p.balasan && (
+                <div className="ml-4 max-w-[85%] rounded-2xl rounded-tl-sm border-2 border-black bg-[#111] px-3 py-2 text-sm text-white">
+                  <p className="text-xs font-black text-yellow-300">ADMIN ✔️✔️</p>
+                  <p className="whitespace-pre-wrap break-words">{p.balasan}</p>
+                </div>
+              )}
+              {!p.privat && <button type="button" disabled={sibuk} className={chip(false) + " active:scale-90"} onClick={() => panggil({ aksi: "setuju", id: p.id })}>👍 {p.setuju} sependapat</button>}
               {data.admin && (
-                <div className="flex gap-2">
-                  <input className="isian min-w-0 flex-1" placeholder="Balas..." maxLength={500} value={balas[p.id] ?? ""} onChange={(e) => setBalas({ ...balas, [p.id]: e.target.value })} />
-                  <button type="button" disabled={sibuk || !balas[p.id]?.trim()} className="tombol !text-sm" onClick={() => panggil({ aksi: "balas", id: p.id, teks: balas[p.id] })}>Balas</button>
-                  <button type="button" disabled={sibuk} aria-label="Hapus pesan" className="tombol !text-sm" onClick={() => panggil({ aksi: "hapus", id: p.id })}>🗑️</button>
+                <div className="flex w-full gap-1">
+                  <input className="isian min-w-0 flex-1 !py-1 text-sm" placeholder="Balas..." maxLength={500} value={balas[p.id] ?? ""} onChange={(e) => setBalas({ ...balas, [p.id]: e.target.value })} />
+                  <button type="button" className={chip(true)} disabled={sibuk || !balas[p.id]?.trim()} onClick={async () => { if (await panggil({ aksi: "balas", id: p.id, teks: balas[p.id] })) setBalas({ ...balas, [p.id]: "" }); }}>Balas</button>
+                  <button type="button" aria-label="Hapus pesan" className={chip(false)} disabled={sibuk} onClick={() => panggil({ aksi: "hapus", id: p.id })}>🗑️</button>
                 </div>
               )}
             </div>
           ))}
-          {tab === "chat" && !data.pesan.length && <p className="p-4 text-center text-sm">{sibuk ? "Memuat..." : "Belum ada pesan. Jadi yang pertama!"}</p>}
+          {tab === "chat" && !data.pesan.length && <p className="p-6 text-center text-sm">{sibuk ? "Memuat..." : "Belum ada pesan. Jadi yang pertama!"}</p>}
 
           {tab === "umum" && (<>
             {data.admin && (<>
               <textarea className="isian" rows={3} maxLength={500} placeholder="Tulis pengumuman" value={balas.umum ?? ""} onChange={(e) => setBalas({ ...balas, umum: e.target.value })} />
-              <button type="button" disabled={sibuk} className="tombol merah w-full" onClick={async () => { if (await panggil({ aksi: "umumkan", teks: balas.umum })) setBalas({ ...balas, umum: "" }); }}>Umumkan</button>
+              <button type="button" disabled={sibuk || !balas.umum?.trim()} className="tombol merah w-full" onClick={async () => { if (await panggil({ aksi: "umumkan", teks: balas.umum })) setBalas({ ...balas, umum: "" }); }}>Umumkan</button>
             </>)}
-            {data.umum.map((u) => (
-              <div key={u.waktu} className="panel rounded-xl p-3 text-sm">
-                <p className="whitespace-pre-wrap break-words">{u.teks}</p>
-                <p className="mt-1 text-xs opacity-60">{new Date(u.waktu).toLocaleDateString("id-ID")}</p>
+            {data.umum.map((u, i) => (
+              <div key={u.waktu} className="m-masuk overflow-hidden rounded-2xl border-[3px] border-black bg-white shadow-[4px_4px_0_#111]" style={{ animationDelay: `${i * 60}ms` }}>
+                <div className="flex items-center justify-between bg-[#ffd23f] px-3 py-1">
+                  <p className="judul">📢 PENGUMUMAN</p>
+                  {u.waktu > batasBaru && <span className="rounded-full bg-red-600 px-2 text-xs font-black text-white">BARU</span>}
+                </div>
+                <p className="whitespace-pre-wrap break-words p-3 text-sm">{u.teks}</p>
+                <p className="px-3 pb-2 text-right text-[10px] text-black/50">{jam(u.waktu)}</p>
               </div>
             ))}
-            {!data.umum.length && <p className="p-4 text-center text-sm">Belum ada pengumuman.</p>}
+            {!data.umum.length && <p className="p-6 text-center text-sm">Belum ada pengumuman.</p>}
           </>)}
 
           {tab === "admin" && (data.admin ? (
-            <button type="button" className="tombol w-full" onClick={() => { setSandi(""); panggil({}, ""); }}>Keluar admin</button>
-          ) : (<>
-            <input className="isian" type="password" placeholder="Password admin" value={sandi} onChange={(e) => setSandi(e.target.value)} />
-            <button type="button" disabled={sibuk || !sandi} className="tombol merah w-full" onClick={() => panggil({}, sandi)}>Masuk</button>
-          </>))}
+            <button type="button" className="tombol w-full" onClick={() => { setSandi(""); setPintu(false); setTab("chat"); panggil({}, ""); }}>Keluar admin</button>
+          ) : (
+            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); panggil({}, sandi); }}>
+              <input className="isian" type="password" placeholder="Password admin" value={sandi} onChange={(e) => setSandi(e.target.value)} />
+              <button type="submit" disabled={sibuk || !sandi} className="tombol merah w-full">Masuk</button>
+            </form>
+          ))}
         </div>
 
         {tab === "chat" && !data.admin && (
-          <div className="space-y-2 border-t-4 border-black bg-white p-2">
+          <form onSubmit={kirim} className="space-y-2 border-t-4 border-black bg-white p-2">
+            <div className="flex flex-wrap items-center gap-1">
+              {["Ide", "Protes", "Bug"].map((j) => (
+                <button type="button" key={j} aria-pressed={form.jenis === j} className={chip(form.jenis === j)} onClick={() => setForm({ ...form, jenis: j })}>{j}</button>
+              ))}
+              <button type="button" aria-pressed={form.privat} className={chip(form.privat)} onClick={() => setForm({ ...form, privat: !form.privat })}>{form.privat ? "🔒 Pribadi" : "🌍 Terbuka"}</button>
+              <input aria-label="Nama" className="min-w-0 flex-1 border-b-2 border-black bg-transparent px-1 text-xs outline-none" placeholder="Namamu" maxLength={20} value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} />
+            </div>
             <div className="flex gap-2">
-              <input className="isian min-w-0 flex-1" placeholder="Nama" maxLength={20} value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} />
-              <select aria-label="Jenis pesan" className="isian !w-auto" value={form.jenis} onChange={(e) => setForm({ ...form, jenis: e.target.value })}>
-                <option>Ide</option><option>Protes</option><option>Bug</option>
-              </select>
+              <input className="isian min-w-0 flex-1" maxLength={500} placeholder="Tulis pesan..." value={form.teks} onChange={(e) => setForm({ ...form, teks: e.target.value })} />
+              <button type="submit" aria-label="Kirim" className="grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-black bg-red-600 text-xl text-white transition-transform active:scale-90 disabled:opacity-40" disabled={sibuk || form.teks.trim().length < 5}>➤</button>
             </div>
-            <textarea className="isian" rows={2} maxLength={500} placeholder="Tulis pesan..." value={form.teks} onChange={(e) => setForm({ ...form, teks: e.target.value })} />
-            <div className="flex items-center justify-between gap-2">
-              <label className="text-sm font-bold"><input type="checkbox" checked={form.privat} onChange={(e) => setForm({ ...form, privat: e.target.checked })} /> 🔒 Pribadi ke admin</label>
-              <button type="button" className="tombol merah" disabled={sibuk || form.teks.trim().length < 5} onClick={kirim}>Kirim</button>
-            </div>
-          </div>
+          </form>
         )}
       </aside>
     </>
