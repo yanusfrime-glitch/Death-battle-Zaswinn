@@ -100,12 +100,13 @@ async function dariSeri(name) {
   return "";
 }
 
-async function cariFoto(name) {
+async function cariFoto(name, simpanan) {
   // foto sendiri di public/foto menang duluan, mis. sung-jin-woo.jpg
   const lokal = `/foto/${norm(name).trim().replace(/ +/g, "-")}.jpg`;
   try {
     if ((await fetch(lokal, { method: "HEAD" })).ok) return lokal;
   } catch {}
+  if (simpanan) return simpanan; // hasil pencarian sebelumnya, kalau belum ada foto sendiri
   // SCP dan WoD jarang punya gambar di Wikipedia; daripada salah gambar, pakai huruf awal
   if (KATEGORI.SCP.includes(name) || KATEGORI.WoD.includes(name)) return "";
   if (!BUKAN_ANIME.includes(name)) {
@@ -150,7 +151,7 @@ function Face({ name, className }) {
       if (!cache.has(name)) {
         let lama = "";
         try { lama = localStorage.getItem("foto3:" + name) ?? ""; } catch {}
-        cache.set(name, lama ? Promise.resolve(lama) : cariFoto(name).then((u) => {
+        cache.set(name, cariFoto(name, lama).then((u) => {
           try { if (u) localStorage.setItem("foto3:" + name, u); } catch {}
           return u;
         }));
