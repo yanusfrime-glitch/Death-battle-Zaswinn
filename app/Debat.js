@@ -45,7 +45,8 @@ export default function Debat({ pick, setPick, Roster }) {
   useEffect(() => {
     if (!adaPutusan) return;
     setPesan("");
-    hasilRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const el = hasilRef.current, area = el?.closest("main");
+    if (area) area.scrollTo({ top: area.scrollTop + el.getBoundingClientRect().top - area.getBoundingClientRect().top - 12, behavior: "smooth" });
   }, [adaPutusan]);
 
   // ganti P1/P2 di teks juri dengan nama pemain
@@ -238,17 +239,17 @@ export default function Debat({ pick, setPick, Roster }) {
         {room && (
           <div className="grid w-full grid-cols-2 gap-2">
             {["p1", "p2"].map((s) => room[s] ? (
-              <button type="button" key={s} className="tombol !flex !min-w-0 !flex-col !items-start !text-left !text-sm" onClick={() => lihatInfo(s)}>
+              <button type="button" key={s} className="tombol !flex !min-w-0 !flex-col !items-start !justify-start !rounded-xl !px-4 !text-left !text-sm" onClick={() => lihatInfo(s)}>
                 <span className="block text-xs opacity-70">{s === "p1" ? "PEMAIN 1" : "PEMAIN 2"}</span>
                 <span className="block w-full break-words">{room[s].nama}</span>
-                <span className="block w-full break-words text-xs opacity-75">{room[s].char} · {room.privat?.[s] ? (s === room.saya ? "🔒 privat, info" : "🔒 privat") : "info ⓘ"}</span>
+                <span className="block w-full break-words text-xs opacity-75">{room[s].char} · {room.privat?.[s] ? (s === room.saya ? "🔒 privat (kamu)" : "🔒 privat") : "info ⓘ"}</span>
               </button>
             ) : <p key={s} className="rounded-xl border-2 border-dashed border-black/30 p-3 text-center text-sm font-bold">Menunggu pemain...</p>)}
           </div>
         )}
       </div>
 
-      {room && (
+      {room && !room.putusan && (
         <div className="flex items-stretch gap-2">
           <button type="button" aria-pressed={!!room.privat?.[room.saya]} className={"tombol shrink-0 !text-base " + (room.privat?.[room.saya] ? "merah" : "")} disabled={sibuk}
           onClick={() => jalankan(async () => {
@@ -308,7 +309,7 @@ export default function Debat({ pick, setPick, Roster }) {
       </div>
 
       {giliranku && (
-        <div className="panel sticky bottom-24 z-30 flex items-end gap-2 rounded-2xl p-2">
+        <div className="panel sticky bottom-2 z-30 flex items-end gap-2 rounded-2xl p-2">
           <textarea
             className="isian min-w-0 flex-1"
             rows={2}
