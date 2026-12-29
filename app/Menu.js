@@ -15,6 +15,21 @@ aside.m-panel{transition:translate .45s cubic-bezier(.2,.9,.3,1.15),transform .4
 @keyframes m-hentak{from{opacity:0;scale:2;rotate:-8deg}}
 .m-goyang{animation:m-goyang .5s}
 @keyframes m-goyang{30%{rotate:-20deg;scale:1.3}60%{rotate:15deg}}
+aside .u-pita{animation:u-buka .7s cubic-bezier(.22,1,.36,1) backwards}
+.u-pita::before{content:'';position:absolute;inset:0 -200px 0 0;background:repeating-linear-gradient(0deg,transparent 0 11px,#fff5 11px 13px,transparent 13px 29px);mask:linear-gradient(90deg,#000,transparent 80%);animation:u-laju .35s linear infinite}
+.u-toa{animation:u-kiri .7s .25s cubic-bezier(.22,1,.36,1) backwards}
+.u-judul{animation:u-kanan .7s .4s cubic-bezier(.22,1,.36,1) backwards}
+.u-gel{animation:u-gel .7s infinite alternate}
+.u-kartu{animation:u-naik .7s .65s cubic-bezier(.22,1,.36,1) backwards,u-gelombang 5s 1.4s ease-in-out infinite}
+.u-tombol{animation:u-gelombang 5s .6s ease-in-out infinite}
+@keyframes u-buka{from{clip-path:inset(50% 0)}to{clip-path:inset(0)}}
+@keyframes u-laju{to{translate:-200px 0}}
+@keyframes u-kiri{from{opacity:0;translate:-140px 0}}
+@keyframes u-kanan{from{opacity:0;translate:160px 0}}
+@keyframes u-naik{from{opacity:0;translate:0 30px}}
+@keyframes u-gel{from{opacity:.2;translate:-3px 0}}
+@keyframes u-gelombang{25%{border-radius:30px 16px;translate:0 -5px;rotate:.6deg}75%{border-radius:16px 30px;translate:0 5px;rotate:-.6deg}}
+@media (prefers-reduced-motion:reduce){aside .u-pita,.u-pita::before,.u-toa,.u-judul,.u-gel,.u-kartu,.u-tombol{animation:none}}
 @media (prefers-reduced-motion:reduce){.m-masuk,.m-titik,.m-garis,.m-item,.m-hentak,.m-goyang{animation:none}aside.m-panel{transition:none}}`;
 
 const jam = (w) => new Date(w).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -22,6 +37,16 @@ const baca = (k) => { try { return localStorage.getItem(k) || ""; } catch { retu
 const tulis = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 // waktu kabar terbaru: pengumuman atau balasan untuk pesanku
 const terbaru = (d) => Math.max(0, ...d.umum.map((u) => u.waktu), ...d.pesan.filter((p) => p.punyaku).map((p) => p.waktuBalas || 0));
+
+function Toa({ className }) {
+  return (
+    <svg viewBox="0 0 64 64" aria-hidden="true" className={className} fill="#fff" stroke="#d0021b" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <path d="M8 24h10L38 10v40L18 38H8z" />
+      <path d="M15 38l4 16h9l-4-16" />
+      <path className="u-gel" fill="none" stroke="currentColor" d="M45 22q6 8 0 16M52 15q11 15 0 30" />
+    </svg>
+  );
+}
 
 export default function Menu() {
   const [buka, setBuka] = useState(false);
@@ -137,7 +162,28 @@ export default function Menu() {
   ];
   const aktif = (m) => tab === m.tab && (!m.ruang || ruang === m.ruang);
   const kecil = lihatDaftar && ciut;
-  const pilih = (m) => { setTab(m.tab); if (m.ruang) setRuang(m.ruang); setLihatDaftar(false); };
+  const [ulang, setUlang] = useState(0);
+  const suara = useRef(null);
+  // wuush, dum, ting-ting; ikut tombol bisu yang sudah ada
+  const bunyiInfo = () => {
+    if (baca("mute") === "1") return;
+    try {
+      const a = (suara.current ??= new AudioContext());
+      a.resume();
+      [[0, 120, 1400, .35, "sawtooth", .12], [.4, 180, 45, .45, "sine", .7], [.65, 784, 784, .18, "triangle", .3], [.8, 1175, 1175, .35, "triangle", .3]].forEach(([t, dari, ke, lama, jenis, keras]) => {
+        const o = a.createOscillator(), g = a.createGain(), mulaiPada = a.currentTime + t;
+        o.type = jenis;
+        o.frequency.setValueAtTime(dari, mulaiPada);
+        o.frequency.exponentialRampToValueAtTime(ke, mulaiPada + lama);
+        g.gain.setValueAtTime(keras, mulaiPada);
+        g.gain.exponentialRampToValueAtTime(.001, mulaiPada + lama);
+        o.connect(g).connect(a.destination);
+        o.start(mulaiPada);
+        o.stop(mulaiPada + lama);
+      });
+    } catch {}
+  };
+  const pilih = (m) => { if (m.tab === "umum") bunyiInfo(); setTab(m.tab); if (m.ruang) setRuang(m.ruang); setLihatDaftar(false); };
   const chip = (aktif) => "rounded-full border-2 border-black px-3 py-1 text-xs font-bold transition-colors " + (aktif ? "bg-red-600 text-white" : "bg-white");
 
   return (
@@ -165,7 +211,7 @@ export default function Menu() {
           <nav key={String(buka)} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
             {pilihan.map((m, i) => (
               <button type="button" key={m.label} aria-label={m.label} style={{ animationDelay: `${i * 80}ms` }} className={"m-item judul flex w-full items-center gap-3 whitespace-nowrap rounded-2xl border-2 px-3 py-3 text-xl " + (aktif(m) ? "border-black bg-white text-red-600 shadow-[3px_3px_0_#111]" : "border-transparent")} onClick={() => pilih(m)}>
-                <span className={"w-7 shrink-0 text-center " + (aktif(m) ? "m-goyang" : "")}>{m.ikon}</span>
+                <span className={"grid w-7 shrink-0 place-items-center text-black " + (aktif(m) ? "m-goyang" : "")}>{m.tab === "umum" ? <Toa className="size-7" /> : m.ikon}</span>
                 {!ciut && <span>{m.label}</span>}
                 {!ciut && m.n > 0 && <span className="ml-auto rounded-full bg-red-600 px-2 text-sm text-white">{m.n}</span>}
               </button>
@@ -177,7 +223,7 @@ export default function Menu() {
 
         {!lihatDaftar && tab === "chat" && privat && <p className="px-3 text-center text-sm">{data.admin ? "Pesan pribadi dari pemain, balasanmu cuma dilihat pengirimnya." : "Cuma kamu dan admin yang bisa lihat."}</p>}
 
-        {!lihatDaftar && <div ref={area} key={tab + ruang} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3">
+        {!lihatDaftar && <div ref={area} key={tab + ruang} className="min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain p-3">
           {tab === "chat" && [...daftar].reverse().map((p, i) => (
             <div key={p.id} style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }} className={"m-masuk flex flex-col gap-1 " + (p.punyaku ? "items-end" : "items-start")}>
               <div className={"relative max-w-[85%] rounded-2xl border-2 border-black px-3 py-2 text-sm shadow-[2px_2px_0_#111] " + (p.punyaku ? "rounded-br-sm bg-[#111] text-white" : "ml-10 rounded-bl-sm bg-white")}>
@@ -209,16 +255,25 @@ export default function Menu() {
               <textarea className="isian" rows={3} maxLength={500} placeholder="Tulis pengumuman" value={balas.umum ?? ""} onChange={(e) => setBalas({ ...balas, umum: e.target.value })} />
               <button type="button" disabled={sibuk || !balas.umum?.trim()} className="tombol merah w-full" onClick={async () => { if (await panggil({ aksi: "umumkan", teks: balas.umum })) setBalas({ ...balas, umum: "" }); }}>Umumkan</button>
             </>)}
-            {data.umum.map((u, i) => (
-              <div key={u.waktu} className="m-masuk overflow-hidden rounded-2xl border-[3px] border-black bg-white shadow-[4px_4px_0_#111]" style={{ animationDelay: `${i * 60}ms` }}>
-                <div className="flex items-center justify-between bg-[#ffd23f] px-3 py-1">
-                  <p className="judul">📢 PENGUMUMAN</p>
-                  {u.waktu > batasBaru && <span className="rounded-full bg-red-600 px-2 text-xs font-black text-white">BARU</span>}
+            {data.umum.length > 0 && (
+              <div key={ulang} className="space-y-6">
+                <div className="u-pita relative -mx-6 mt-4 h-40 -skew-y-6 overflow-hidden border-y-[6px] border-red-600 bg-[#111] text-white">
+                  <Toa className="u-toa absolute left-12 top-7 size-24" />
+                  <p className="u-judul judul absolute right-10 top-8 text-right text-4xl leading-none [text-shadow:4px_4px_0_#d0021b]">INFO<br />BARU!</p>
                 </div>
-                <p className="whitespace-pre-wrap break-words p-3 text-sm">{u.teks}</p>
-                <p className="px-3 pb-2 text-right text-[10px] text-black/50">{jam(u.waktu)}</p>
+                {data.umum.map((u) => (
+                  <div key={u.waktu} className="u-kartu mr-2 rounded-2xl border-[3px] border-black bg-white p-4 shadow-[6px_6px_0_#d0021b]">
+                    <div className="flex items-center justify-between">
+                      <p className="judul text-xl text-red-600">Admin Zasky</p>
+                      {u.waktu > batasBaru && <span className="rounded-full bg-red-600 px-2 text-xs font-black text-white">BARU</span>}
+                    </div>
+                    <p className="whitespace-pre-wrap break-words text-lg">{u.teks}</p>
+                    <p className="pt-2 text-right text-xs opacity-70">{jam(u.waktu)}</p>
+                  </div>
+                ))}
+                <button type="button" className="u-tombol judul mx-auto block rounded-full border-[3px] border-black bg-red-600 px-6 py-2 text-xl text-white" onClick={() => { setUlang(ulang + 1); bunyiInfo(); }}>Putar ulang</button>
               </div>
-            ))}
+            )}
             {!data.umum.length && <p className="p-6 text-center text-sm">Belum ada pengumuman.</p>}
           </>)}
 
