@@ -28,6 +28,9 @@ export default function Menu() {
   const ketuk = useRef({ n: 0, t: 0 });
   const [pintu, setPintu] = useState(false); // tab admin tersembunyi
   const area = useRef(null);
+  const [ruang, setRuang] = useState("publik"); // publik atau privat
+  const privat = ruang === "privat";
+  const daftar = data.pesan.filter((p) => !!p.privat === privat);
 
   const panggil = async (isi = {}, pakaiSandi = data.admin ? sandi : "", diam = false) => {
     if (!diam) { setSibuk(true); setInfo(""); }
@@ -61,7 +64,7 @@ export default function Menu() {
   }, [buka, kabar]);
   useEffect(() => {
     if (buka && area.current) area.current.scrollTop = tab === "chat" ? area.current.scrollHeight : 0;
-  }, [buka, tab, data.pesan.length]);
+  }, [buka, tab, ruang, data.pesan.length]);
 
   const bukaMenu = () => { setBatasBaru(dilihat); setBuka(true); };
   const ketukJudul = () => {
@@ -74,7 +77,7 @@ export default function Menu() {
     e.preventDefault();
     if (sibuk || form.teks.trim().length < 5) return;
     tulis("menu-nama", form.nama);
-    if (await panggil({ aksi: "kirim", ...form })) setForm({ ...form, teks: "" });
+    if (await panggil({ aksi: "kirim", ...form, privat })) setForm({ ...form, teks: "" });
   };
 
   const tabs = [["chat", "💬 Chat"], ["umum", "📢 Info"], ...(pintu || data.admin ? [["admin", "🔑 Admin"]] : [])];
@@ -106,11 +109,22 @@ export default function Menu() {
         </div>
         {info && <p role="alert" className="m-masuk mx-2 rounded-xl border-2 border-black bg-white p-2 text-sm">{info}</p>}
 
-        <div ref={area} key={tab} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3">
-          {tab === "chat" && [...data.pesan].reverse().map((p) => (
+        {tab === "chat" && (
+          <div className="mx-3 mb-1 grid grid-cols-2 gap-2">
+            {[["publik", "🌍 Publik"], ["privat", "🔒 Pribadi"]].map(([k, l]) => (
+              <button type="button" key={k} aria-pressed={ruang === k} className={"rounded-xl border-2 border-black py-1 text-sm font-black transition-colors " + (ruang === k ? "bg-[#111] text-white" : "bg-white")} onClick={() => setRuang(k)}>
+                {l} ({data.pesan.filter((p) => !!p.privat === (k === "privat")).length})
+              </button>
+            ))}
+          </div>
+        )}
+        {tab === "chat" && privat && <p className="px-3 text-center text-xs opacity-70">{data.admin ? "Pesan pribadi dari pemain, balasanmu cuma dilihat pengirimnya." : "Cuma kamu dan admin yang bisa lihat."}</p>}
+
+        <div ref={area} key={tab + ruang} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3">
+          {tab === "chat" && [...daftar].reverse().map((p) => (
             <div key={p.id} className={"m-masuk flex flex-col gap-1 " + (p.punyaku ? "items-end" : "items-start")}>
               <div className={"max-w-[88%] rounded-2xl border-2 border-black px-3 py-2 text-sm shadow-[2px_2px_0_#111] " + (p.punyaku ? "rounded-br-sm bg-[#d9fdd3]" : "rounded-bl-sm bg-white")}>
-                <p className="text-xs font-black text-red-700">{p.punyaku ? "Kamu" : p.nama} <span className="text-black/50">· {p.jenis}{p.privat && " · 🔒"}</span></p>
+                <p className="text-xs font-black text-red-700">{p.punyaku ? "Kamu" : p.nama} <span className="text-black/50">· {p.jenis}</span></p>
                 <p className="whitespace-pre-wrap break-words">{p.teks}</p>
                 <p className="text-right text-[10px] text-black/50">{jam(Number(p.id.split("-")[0]))}</p>
               </div>
@@ -130,7 +144,7 @@ export default function Menu() {
               )}
             </div>
           ))}
-          {tab === "chat" && !data.pesan.length && <p className="p-6 text-center text-sm">{sibuk ? "Memuat..." : "Belum ada pesan. Jadi yang pertama!"}</p>}
+          {tab === "chat" && !daftar.length && <p className="p-6 text-center text-sm">{sibuk ? "Memuat..." : "Belum ada pesan. Jadi yang pertama!"}</p>}
 
           {tab === "umum" && (<>
             {data.admin && (<>
@@ -166,11 +180,10 @@ export default function Menu() {
               {["Ide", "Protes", "Bug"].map((j) => (
                 <button type="button" key={j} aria-pressed={form.jenis === j} className={chip(form.jenis === j)} onClick={() => setForm({ ...form, jenis: j })}>{j}</button>
               ))}
-              <button type="button" aria-pressed={form.privat} className={chip(form.privat)} onClick={() => setForm({ ...form, privat: !form.privat })}>{form.privat ? "🔒 Pribadi" : "🌍 Terbuka"}</button>
               <input aria-label="Nama" className="min-w-0 flex-1 border-b-2 border-black bg-transparent px-1 text-xs outline-none" placeholder="Namamu" maxLength={20} value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} />
             </div>
             <div className="flex gap-2">
-              <input className="isian min-w-0 flex-1" maxLength={500} placeholder="Tulis pesan..." value={form.teks} onChange={(e) => setForm({ ...form, teks: e.target.value })} />
+              <input className="isian min-w-0 flex-1" maxLength={500} placeholder={privat ? "Pesan pribadi ke admin..." : "Tulis ke semua orang..."} value={form.teks} onChange={(e) => setForm({ ...form, teks: e.target.value })} />
               <button type="submit" aria-label="Kirim" className="grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-black bg-red-600 text-xl text-white transition-transform active:scale-90 disabled:opacity-40" disabled={sibuk || form.teks.trim().length < 5}>➤</button>
             </div>
           </form>
