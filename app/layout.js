@@ -1,4 +1,5 @@
 import "./globals.css";
+import Menu from "./Menu";
 import { Bangers, Comic_Neue } from "next/font/google";
 
 const display = Bangers({ subsets: ["latin"], weight: "400", variable: "--f-display" });
@@ -9,7 +10,7 @@ export const viewport = { width: "device-width", initialScale: 1, viewportFit: "
 export default function Layout({ children }) {
   return (
     <html lang="id" className={`${display.variable} ${body.variable}`}>
-      <body>{children}</body>
+      <body>{children}<Menu /></body>
     </html>
   );
 }
