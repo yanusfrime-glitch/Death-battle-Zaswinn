@@ -20,7 +20,11 @@ export default function Debat({ pick, setPick, Roster }) {
   );
   const [sesi, setSesi] = useState(() => {
     try {
-      return typeof window !== "undefined" ? JSON.parse(localStorage.getItem("debat")) : null;
+      if (typeof window === "undefined") return null;
+      const lama = JSON.parse(localStorage.getItem("debat"));
+      // link undangan room lain mengalahkan sesi lama
+      const undangan = new URLSearchParams(window.location.search).get("debat");
+      return undangan && lama?.kode !== undangan.toUpperCase() ? null : lama;
     } catch {
       return null;
     }
@@ -31,8 +35,12 @@ export default function Debat({ pick, setPick, Roster }) {
   const [pesan, setPesan] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const juriMulaiRef = useRef("");
+  const infoKe = useRef(0); // untuk mengabaikan jawaban info yang sudah ditutup
+
+  const tutupInfo = () => { infoKe.current++; setInfo(""); };
 
   const simpan = (s) => {
+    infoKe.current++;
     setSesi(s);
     setRoom(null);
     setPesan("");
@@ -175,17 +183,17 @@ export default function Debat({ pick, setPick, Roster }) {
     );
   }
 
-  const lihatInfo = (p) =>
-    jalankan(async () => {
-      setInfo("Mencari info karakter...");
-      try {
-        const hasil = await panggil({ aksi: "info", char: p.char, versi: p.versi });
-        setInfo(`${p.char}: ${hasil.info}`);
-      } catch (e) {
-        setInfo("");
-        throw e;
-      }
-    });
+  const lihatInfo = async (sisi) => {
+    const no = ++infoKe.current;
+    setPesan("");
+    setInfo("Mencari info karakter...");
+    try {
+      const hasil = await panggil({ aksi: "info", sisi, ...sesi });
+      if (no === infoKe.current) setInfo(`${room[sisi].char}: ${hasil.info}`);
+    } catch (e) {
+      if (no === infoKe.current) { setInfo(""); setPesan(e.message); }
+    }
+  };
 
   const giliranku =
     !!room?.p2 &&
@@ -218,24 +226,44 @@ export default function Debat({ pick, setPick, Roster }) {
         {room && (
           <div className="grid w-full grid-cols-2 gap-2">
             {["p1", "p2"].map((s) => room[s] ? (
-              <button type="button" key={s} className="tombol !flex !min-w-0 !flex-col !items-start !text-left !text-sm" disabled={sibuk} onClick={() => lihatInfo(room[s])}>
+              <button type="button" key={s} className="tombol !flex !min-w-0 !flex-col !items-start !text-left !text-sm" onClick={() => lihatInfo(s)}>
                 <span className="block text-xs opacity-70">{s === "p1" ? "PEMAIN 1" : "PEMAIN 2"}</span>
                 <span className="block w-full break-words">{room[s].nama}</span>
-                <span className="block w-full break-words text-xs opacity-75">{room[s].char} · info ⓘ</span>
+                <span className="block w-full break-words text-xs opacity-75">{room[s].char} · {room.privat?.[s] ? (s === room.saya ? "🔒 privat, info" : "🔒 privat") : "info ⓘ"}</span>
               </button>
             ) : <p key={s} className="rounded-xl border-2 border-dashed border-black/30 p-3 text-center text-sm font-bold">Menunggu pemain...</p>)}
           </div>
         )}
       </div>
 
+      {room && (
+        <button type="button" className={"tombol w-full " + (room.privat?.[room.saya] ? "merah" : "")} disabled={sibuk}
+          onClick={() => jalankan(async () => {
+            await panggil({ aksi: "privat", nilai: !room.privat?.[room.saya], ...sesi });
+            setRoom(await panggil({ aksi: "lihat", ...sesi }));
+          })}>
+          {room.privat?.[room.saya] ? "🔒 Info karaktermu PRIVAT (ketuk untuk buka)" : "🔓 Info karaktermu terbuka (ketuk untuk privat)"}
+        </button>
+      )}
+
+      {room && !room.putusan && !perluJuri && (
+        <div className="panel space-y-2 p-3">
+          <p className="judul text-xl">⚖ AI JURI · PENENTU PEMENANG</p>
+          <div className="h-4 overflow-hidden rounded-full border-2 border-black bg-white">
+            <div className="h-full bg-red-600 transition-all duration-700" style={{ width: `${(room.pesan.length / room.total) * 100}%` }} />
+          </div>
+          <p className="text-sm">Memutuskan setelah {room.total} argumen masuk ({room.pesan.length}/{room.total}).</p>
+        </div>
+      )}
+
       {info && (
-        <div className="panel space-y-2 p-3 text-left">
+        <div className="panel fixed inset-x-3 bottom-24 z-50 mx-auto max-w-xl space-y-2 rounded-2xl p-3 text-left" role="dialog" aria-label="Info karakter">
           {/* bersihkan tanda markdown dan pecah jadi poin */}
-          <div className="max-h-64 overflow-y-auto whitespace-pre-line text-sm leading-relaxed">
+          <div className="max-h-[50vh] overflow-y-auto whitespace-pre-line text-sm leading-relaxed">
             {info.replace(/\*+|^#+\s*/gm, "").replace(/\s+(?=\d\.\s)/g, "\n\n").replace(/\s+(?=(Feat|Kemampuan|Kelemahan|Tier|Kekuatan|Kecepatan|Daya tahan)[^.:\n]{0,20}:)/g, "\n\n")}
           </div>
           <p className="text-xs opacity-70">Info dari AI, bisa salah. Cek lagi sebelum dipakai debat.</p>
-          <button type="button" className="tombol w-full" onClick={() => setInfo("")}>× Tutup info</button>
+          <button type="button" className="tombol w-full" onClick={tutupInfo}>× Tutup info</button>
         </div>
       )}
 
@@ -243,7 +271,7 @@ export default function Debat({ pick, setPick, Roster }) {
         <div className="mb-3 flex items-center justify-between border-b border-black/10 pb-2 text-xs font-black tracking-wider text-black/60">
           <span>DEBAT CHAT</span><span>{room?.pesan?.length || 0} / {room?.total || "—"} ARGUMEN</span>
         </div>
-        <div className="min-h-[34vh] space-y-3">
+        <div className="min-h-[22vh] space-y-3">
           {!room?.pesan?.length && <div className="mx-auto mt-10 max-w-xs rounded-xl border border-black/10 bg-white/75 p-4 text-center text-sm font-semibold text-black/60">Chat room siap. Argumen akan muncul di sini seperti percakapan.</div>}
           {room?.pesan.map((m, i) => {
             const milikku = m.dari === room.saya;
@@ -296,13 +324,10 @@ export default function Debat({ pick, setPick, Roster }) {
       )}
 
       {perluJuri && (
-        <div className="panel flex items-center gap-3 p-4" aria-live="polite">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-black bg-red-600 text-2xl text-white">⚖</span>
-          <div className="min-w-0 flex-1">
-            <p className="judul text-xl">AI JUDGE</p>
-            <p className="text-sm">Semua argumen masuk. Juri sedang membandingkan bukti, konsistensi, dan win condition.</p>
-          </div>
-          <span className="animate-pulse text-xs font-black">MENILAI</span>
+        <div className="panel space-y-2 p-4" aria-live="polite">
+          <p className="judul text-xl">⚖ AI JURI</p>
+          <p className={"text-sm " + (sibuk ? "animate-pulse" : "")}>{sibuk ? "Lagi membaca argumen dan cek feat..." : "Semua argumen sudah masuk."}</p>
+          <button type="button" className="tombol merah w-full" disabled={sibuk} onClick={putuskan}>{sibuk ? "Menilai..." : "Minta putusan"}</button>
         </div>
       )}
 
@@ -310,8 +335,11 @@ export default function Debat({ pick, setPick, Roster }) {
         <div className="panel dipilih space-y-3 p-4 sm:p-5" aria-live="polite">
           <div className="flex items-center gap-3">
             <span className="grid size-12 place-items-center rounded-full border-2 border-black bg-red-600 text-2xl text-white">⚖</span>
-            <div><p className="label">HASIL RESMI · AI JUDGE</p><p className="judul text-2xl">{room[room.putusan.pemenang]?.nama || room.putusan.pemenang} MENANG!</p></div>
+            <div><p className="label">HASIL RESMI · AI JURI</p><p className="judul text-2xl">{room[room.putusan.pemenang]?.nama || room.putusan.pemenang} MENANG!</p></div>
           </div>
+          {room.putusan.skor && <div className="grid grid-cols-2 gap-2 text-center">{["p1", "p2"].map((p, i) => (
+            <div key={p} className="panel p-2"><p className="judul text-3xl">{room.putusan.skor[i]}</p><p className="text-xs font-bold">{room[p]?.nama}</p></div>
+          ))}</div>}
           <div className="rounded-xl border-2 border-black/15 bg-white/70 p-3 text-sm leading-relaxed text-black">
             <p className="mb-1 font-black">ALASAN KEPUTUSAN</p><p>{room.putusan.alasan}</p>
           </div>
