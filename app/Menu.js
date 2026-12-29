@@ -21,7 +21,6 @@ aside .u-pita{animation:u-buka .7s cubic-bezier(.22,1,.36,1) backwards}
 .u-judul{animation:u-kanan .7s .4s cubic-bezier(.22,1,.36,1) backwards}
 .u-gel{animation:u-gel .7s infinite alternate}
 .u-kartu{animation:u-naik .7s .65s cubic-bezier(.22,1,.36,1) backwards,u-gelombang 5s 1.4s ease-in-out infinite}
-.u-tombol{animation:u-gelombang 5s .6s ease-in-out infinite}
 @keyframes u-buka{from{clip-path:inset(50% 0)}to{clip-path:inset(0)}}
 @keyframes u-laju{to{translate:-200px 0}}
 @keyframes u-kiri{from{opacity:0;translate:-140px 0}}
@@ -29,7 +28,7 @@ aside .u-pita{animation:u-buka .7s cubic-bezier(.22,1,.36,1) backwards}
 @keyframes u-naik{from{opacity:0;translate:0 30px}}
 @keyframes u-gel{from{opacity:.2;translate:-3px 0}}
 @keyframes u-gelombang{25%{border-radius:30px 16px;translate:0 -5px;rotate:.6deg}75%{border-radius:16px 30px;translate:0 5px;rotate:-.6deg}}
-@media (prefers-reduced-motion:reduce){aside .u-pita,.u-pita::before,.u-toa,.u-judul,.u-gel,.u-kartu,.u-tombol{animation:none}}
+@media (prefers-reduced-motion:reduce){aside .u-pita,.u-pita::before,.u-toa,.u-judul,.u-gel,.u-kartu{animation:none}}
 @media (prefers-reduced-motion:reduce){.m-masuk,.m-titik,.m-garis,.m-item,.m-hentak,.m-goyang{animation:none}aside.m-panel{transition:none}}`;
 
 const jam = (w) => new Date(w).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -162,7 +161,6 @@ export default function Menu() {
   ];
   const aktif = (m) => tab === m.tab && (!m.ruang || ruang === m.ruang);
   const kecil = lihatDaftar && ciut;
-  const [ulang, setUlang] = useState(0);
   const suara = useRef(null);
   // wuush, dum, ting-ting; ikut tombol bisu yang sudah ada
   const bunyiInfo = () => {
@@ -183,6 +181,8 @@ export default function Menu() {
       });
     } catch {}
   };
+  const [ulang, setUlang] = useState(0);
+  const putarInfo = () => { setUlang((n) => n + 1); bunyiInfo(); };
   const pilih = (m) => { if (m.tab === "umum") bunyiInfo(); setTab(m.tab); if (m.ruang) setRuang(m.ruang); setLihatDaftar(false); };
   const chip = (aktif) => "rounded-full border-2 border-black px-3 py-1 text-xs font-bold transition-colors " + (aktif ? "bg-red-600 text-white" : "bg-white");
 
@@ -197,13 +197,13 @@ export default function Menu() {
       <aside inert={!buka} onTouchStart={mulai} onTouchMove={gerak} onTouchEnd={lepas} onTouchCancel={lepas} style={{ ...layar, touchAction: "pan-y", ...(buka && geser ? { transform: `translateX(${geser}px)`, transition: "none" } : {}) }} className={"m-panel fixed inset-y-0 left-0 z-50 flex max-w-sm " + (kecil ? "w-[76px] " : lihatDaftar ? "w-[270px] " : "w-[90%] ") + "flex-col overflow-hidden rounded-r-3xl border-r-4 border-black bg-[#efe9df] text-black transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] " + (buka ? "" : "-translate-x-full")}>
         <div className="relative flex shrink-0 items-center justify-between overflow-hidden bg-red-600 px-4 pb-6 pt-3 text-white [clip-path:polygon(0_0,100%_0,100%_100%,0_calc(100%-14px))]">
           <span aria-hidden="true" className="m-garis" />
-          <button type="button" aria-label={lihatDaftar ? "Ciutkan menu" : "Kembali ke daftar menu"} className="relative grid size-11 shrink-0 place-items-center rounded-full border-2 border-black bg-white text-xl font-black text-black" onClick={() => (lihatDaftar ? setCiut(!ciut) : setLihatDaftar(true))}>{lihatDaftar ? "⇆" : "←"}</button>
+          <button type="button" aria-label={lihatDaftar ? "Ciutkan menu" : "Kembali ke daftar menu"} className="relative grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-black bg-white text-2xl font-black text-black shadow-[3px_3px_0_#111] transition-transform active:scale-90" onClick={() => (lihatDaftar ? setCiut(!ciut) : setLihatDaftar(true))}>{lihatDaftar ? "⇆" : <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H5M11 5l-7 7 7 7" /></svg>}</button>
           {!kecil && (<>
-            <div onClick={ketukJudul} className="relative min-w-0 flex-1 select-none px-3">
+            <div onClick={() => { ketukJudul(); if (!lihatDaftar && tab === "umum") putarInfo(); }} className="relative min-w-0 flex-1 select-none px-3">
               <p key={lihatDaftar ? "menu" : tab + ruang} className="m-hentak judul -rotate-3 whitespace-nowrap text-3xl leading-none [text-shadow:2px_2px_0_#111]">{lihatDaftar ? "MENU" : pilihan.find(aktif)?.label}</p>
               <p className="text-xs font-bold opacity-90">{data.admin ? "Mode admin" : "ZaswinDBA"}</p>
             </div>
-            <button type="button" aria-label="Tutup menu" className="relative grid size-10 shrink-0 place-items-center rounded-full border-2 border-black bg-white text-xl font-black text-black" onClick={() => setBuka(false)}>×</button>
+            <button type="button" aria-label="Tutup menu" className="relative grid size-12 shrink-0 place-items-center rounded-full border-[3px] border-black bg-[#111] text-white shadow-[3px_3px_0_#fff] transition-transform active:scale-90" onClick={() => setBuka(false)}><svg viewBox="0 0 24 24" aria-hidden="true" className="size-7" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
           </>)}
         </div>
 
@@ -257,7 +257,7 @@ export default function Menu() {
             </>)}
             {data.umum.length > 0 && (
               <div key={ulang} className="space-y-6">
-                <div className="u-pita relative -mx-6 mt-4 h-40 -skew-y-6 overflow-hidden border-y-[6px] border-red-600 bg-[#111] text-white">
+                <div onClick={putarInfo} className="u-pita relative -mx-6 mt-4 h-40 -skew-y-6 overflow-hidden border-y-[6px] border-red-600 bg-[#111] text-white">
                   <Toa className="u-toa absolute left-12 top-7 size-24" />
                   <p className="u-judul judul absolute right-10 top-8 text-right text-4xl leading-none [text-shadow:4px_4px_0_#d0021b]">INFO<br />BARU!</p>
                 </div>
@@ -271,7 +271,6 @@ export default function Menu() {
                     <p className="pt-2 text-right text-xs opacity-70">{jam(u.waktu)}</p>
                   </div>
                 ))}
-                <button type="button" className="u-tombol judul mx-auto block rounded-full border-[3px] border-black bg-red-600 px-6 py-2 text-xl text-white" onClick={() => { setUlang(ulang + 1); bunyiInfo(); }}>Putar ulang</button>
               </div>
             )}
             {!data.umum.length && <p className="p-6 text-center text-sm">Belum ada pengumuman.</p>}
