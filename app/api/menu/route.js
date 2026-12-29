@@ -28,12 +28,12 @@ export async function POST(req) {
 
     if (b.aksi === "kirim") {
       const teks = bersih(b.teks, 500);
-      if (teks.length < 5) return gagal("Pesan terlalu pendek.");
+      if (teks.length < (b.jenis === "Karakter" ? 2 : 5)) return gagal("Pesan terlalu pendek.");
       if ((await hitung(`menu:kirim:${ip}`, 600)) > 5) return gagal("Pelan-pelan, tunggu 10 menit.", 429);
       const id = `${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
       await redis.hset(PESAN, { [id]: {
         id, teks, nama: bersih(b.nama, 20) || "Anonim", privat: !!b.privat, pemilik: saya, balasan: "",
-        jenis: ["Ide", "Protes", "Bug"].includes(b.jenis) ? b.jenis : "Ide",
+        jenis: ["Ide", "Protes", "Bug", "Karakter"].includes(b.jenis) ? b.jenis : "Ide",
       } });
       // simpan maksimal 200 pesan terbaru
       const ids = (await redis.hkeys(PESAN)).sort();
