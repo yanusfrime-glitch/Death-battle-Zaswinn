@@ -110,11 +110,29 @@ export default function Menu() {
     if (await panggil({ aksi: "kirim", ...form, privat })) setForm({ ...form, teks: "" });
   };
 
-  const jumlah = (rahasia) => data.pesan.filter((p) => !!p.privat === rahasia).length;
+  // angka = yang belum dibaca; hilang setelah isinya dibuka
+  const [sudah, setSudah] = useState(null);
+  useEffect(() => {
+    try { setSudah(JSON.parse(baca("menu-sudah")) || {}); } catch { setSudah({}); }
+  }, []);
+  const waktuIsi = (kunci) => kunci === "umum"
+    ? data.umum.map((u) => u.waktu)
+    : data.pesan.filter((p) => !!p.privat === (kunci === "privat"))
+        .map((p) => Math.max(p.punyaku ? 0 : Number(p.id.split("-")[0]), p.waktuBalas || 0));
+  const belum = (kunci) => (sudah ? waktuIsi(kunci).filter((w) => w > (sudah[kunci] || 0)).length : 0);
+  useEffect(() => {
+    if (!buka || lihatDaftar || !sudah || tab === "admin") return;
+    const kunci = tab === "umum" ? "umum" : ruang;
+    const baru = Math.max(0, ...waktuIsi(kunci));
+    if (baru <= (sudah[kunci] || 0)) return;
+    const isi = { ...sudah, [kunci]: baru };
+    setSudah(isi);
+    tulis("menu-sudah", JSON.stringify(isi));
+  }, [buka, lihatDaftar, tab, ruang, data, sudah]);
   const pilihan = [
-    { ikon: "💬", label: "Chat Publik", tab: "chat", ruang: "publik", n: jumlah(false) },
-    { ikon: "🔒", label: "Chat Pribadi", tab: "chat", ruang: "privat", n: jumlah(true) },
-    { ikon: "📢", label: "Pengumuman", tab: "umum", n: data.umum.filter((u) => u.waktu > batasBaru).length },
+    { ikon: "💬", label: "Chat Publik", tab: "chat", ruang: "publik", n: belum("publik") },
+    { ikon: "🔒", label: "Chat Pribadi", tab: "chat", ruang: "privat", n: belum("privat") },
+    { ikon: "📢", label: "Pengumuman", tab: "umum", n: belum("umum") },
     ...(pintu || data.admin ? [{ ikon: "🔑", label: "Admin", tab: "admin" }] : []),
   ];
   const aktif = (m) => tab === m.tab && (!m.ruang || ruang === m.ruang);
