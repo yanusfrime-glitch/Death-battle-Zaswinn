@@ -36,7 +36,7 @@ export default function Menu() {
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: GAYA }} />
-      <button type="button" aria-label="Buka menu" className="tombol fixed left-3 top-5 z-40 !p-2 !text-2xl" onClick={() => setBuka(true)}>☰</button>
+      <button type="button" aria-label="Buka menu" className="tombol fixed left-3 top-5 z-40 !p-2 !text-2xl" style={{ position: "fixed" }} onClick={() => setBuka(true)}>☰</button>
       <div className={"fixed inset-0 z-50 bg-black/50 transition-opacity duration-300 " + (buka ? "" : "pointer-events-none opacity-0")} onClick={() => setBuka(false)} />
       <aside inert={!buka} className={"fixed inset-y-0 left-0 z-50 flex w-[88%] max-w-sm flex-col border-r-4 border-black bg-[#f4f1ea] text-black transition-transform duration-300 ease-out " + (buka ? "" : "-translate-x-full")}>
         <div className="flex items-center justify-between border-b-4 border-black bg-red-600 p-3 text-white">
