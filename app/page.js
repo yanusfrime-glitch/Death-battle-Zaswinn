@@ -102,10 +102,15 @@ async function dariSeri(name) {
 
 async function cariFoto(name, simpanan) {
   // foto sendiri di public/foto menang duluan, mis. sung-jin-woo.jpg
-  const lokal = `/foto/${norm(name).trim().replace(/ +/g, "-")}.jpg`;
-  try {
-    if ((await fetch(lokal, { method: "HEAD" })).ok) return lokal;
-  } catch {}
+  // terima huruf kecil (bill-cipher.jpg) maupun huruf besar di awal kata (Bill-Cipher.jpg)
+  const dasar = norm(name).trim().replace(/ +/g, "-");
+  const besar = dasar.replace(/(^|-)[a-z]/g, (h) => h.toUpperCase());
+  for (const file of [dasar, besar]) {
+    try {
+      const lokal = `/foto/${file}.jpg`;
+      if ((await fetch(lokal, { method: "HEAD" })).ok) return lokal;
+    } catch {}
+  }
   if (simpanan) return simpanan; // hasil pencarian sebelumnya, kalau belum ada foto sendiri
   // SCP dan WoD jarang punya gambar di Wikipedia; daripada salah gambar, pakai huruf awal
   if (KATEGORI.SCP.includes(name) || KATEGORI.WoD.includes(name)) return "";
