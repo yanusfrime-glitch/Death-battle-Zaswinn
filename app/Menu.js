@@ -29,6 +29,7 @@ aside .u-pita{animation:u-buka .7s cubic-bezier(.22,1,.36,1) backwards}
 @keyframes u-gel{from{opacity:.2;translate:-3px 0}}
 @keyframes u-gelombang{25%{border-radius:30px 16px;translate:0 -5px;rotate:.6deg}75%{border-radius:16px 30px;translate:0 5px;rotate:-.6deg}}
 @media (prefers-reduced-motion:reduce){aside .u-pita,.u-pita::before,.u-toa,.u-judul,.u-gel,.u-kartu{animation:none}}
+html.ringan *,html.ringan *::before,html.ringan *::after{animation:none!important;transition-duration:0s!important}
 @media (prefers-reduced-motion:reduce){.m-masuk,.m-titik,.m-garis,.m-item,.m-hentak,.m-goyang{animation:none}aside.m-panel{transition:none}}`;
 
 const jam = (w) => new Date(w).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -46,6 +47,15 @@ function Toa({ className }) {
     </svg>
   );
 }
+
+const PANDUAN = [
+  ["Pilih petarung", "Ketuk foto Player 1 atau Player 2, lalu pilih karakter. Bisa juga ketik namanya, atau pakai Acak."],
+  ["Lawan AI dan Versi", "Lawan AI membuat AI yang memilih lawanmu. Versi dipakai untuk menentukan wujud karakternya."],
+  ["Mulai battle", "Ketuk Start DB di menu bawah, lalu konfirmasi Mulai battle."],
+  ["Baca hasilnya", "Ada tab Pemenang, Statistik, Cerita, dan Protes. Kalau tidak setuju, ajukan Banding."],
+  ["Main online", "Buka Online, lalu pilih Cari lawan acak atau Buat room untuk mengajak teman."],
+  ["Room DB", "Tempat adu argumen. AI juri yang menilai debatnya."],
+];
 
 export default function Menu() {
   const [buka, setBuka] = useState(false);
@@ -88,6 +98,10 @@ export default function Menu() {
   const usulan = data.pesan.filter((p) => p.jenis === "Karakter" && !p.privat).sort((a, z) => z.setuju - a.setuju);
   const [usul, setUsul] = useState("");
   const [riwayat, setRiwayat] = useState([]);
+  const [ringan, setRingan] = useState(false);
+  const [bisu, setBisu] = useState(false);
+  useEffect(() => { setRingan(baca("ringan") === "1"); }, []);
+  useEffect(() => { document.documentElement.classList.toggle("ringan", ringan); }, [ringan]);
 
   const panggil = async (isi = {}, pakaiSandi = data.admin ? sandi : "", diam = false) => {
     if (!diam) { setSibuk(true); setInfo(""); }
@@ -162,6 +176,8 @@ export default function Menu() {
     { ikon: "📢", label: "Pengumuman", tab: "umum", n: belum("umum") },
     { ikon: "📜", label: "Riwayat Battle", tab: "riwayat" },
     { ikon: "➕", label: "Request Karakter", tab: "request" },
+    { ikon: "⚙️", label: "Pengaturan", tab: "atur" },
+    { ikon: "❓", label: "Cara Main", tab: "cara" },
     ...(pintu || data.admin ? [{ ikon: "🔑", label: "Admin", tab: "admin" }] : []),
   ];
   const aktif = (m) => tab === m.tab && (!m.ruang || ruang === m.ruang);
@@ -189,6 +205,7 @@ export default function Menu() {
   const [ulang, setUlang] = useState(0);
   const putarInfo = () => { setUlang((n) => n + 1); bunyiInfo(); };
   const pilih = (m) => { if (m.tab === "umum") bunyiInfo();
+    if (m.tab === "atur") setBisu(baca("mute") === "1");
     if (m.tab === "riwayat") { try { setRiwayat(JSON.parse(baca("riwayat")) || []); } catch { setRiwayat([]); } } setTab(m.tab); if (m.ruang) setRuang(m.ruang); setLihatDaftar(false); };
   const chip = (aktif) => "rounded-full border-2 border-black px-3 py-1 text-xs font-bold transition-colors " + (aktif ? "bg-red-600 text-white" : "bg-white");
 
@@ -290,6 +307,34 @@ export default function Menu() {
             ))}
             {!usulan.length && <p className="p-6 text-center">{sibuk ? "Memuat..." : "Belum ada usulan. Usulkan jagoanmu!"}</p>}
           </>)}
+
+          {tab === "atur" && (<>
+            {[
+              // tombol suara asli di halaman yang ditekan, supaya keduanya selalu sama
+              ["🔊 Suara", !bisu, () => { document.querySelector('button[aria-label$="suara"]')?.click(); setBisu(baca("mute") === "1"); }],
+              ["✨ Animasi", !ringan, () => { tulis("ringan", ringan ? "0" : "1"); setRingan(!ringan); }],
+            ].map(([label, nyala, ganti]) => (
+              <button type="button" role="switch" aria-checked={nyala} key={label} onClick={ganti} className="flex w-full items-center justify-between rounded-2xl border-[3px] border-black bg-white p-3 shadow-[4px_4px_0_#111]">
+                <span className="judul text-xl">{label}</span>
+                <span className={"judul rounded-full border-2 border-black px-4 py-1 " + (nyala ? "bg-red-600 text-white" : "bg-white")}>{nyala ? "ON" : "OFF"}</span>
+              </button>
+            ))}
+            <p className="text-sm">HP terasa lag? Matikan animasi.</p>
+            <label className="block rounded-2xl border-[3px] border-black bg-white p-3 shadow-[4px_4px_0_#111]">
+              <span className="judul text-xl">👤 Namamu</span>
+              <input className="isian mt-2 w-full" maxLength={20} placeholder="Dipakai di chat dan usulan" value={form.nama} onChange={(e) => { setForm({ ...form, nama: e.target.value }); tulis("menu-nama", e.target.value); }} />
+            </label>
+          </>)}
+
+          {tab === "cara" && PANDUAN.map(([judul, isi], i) => (
+            <div key={judul} style={{ animationDelay: `${i * 80}ms` }} className="m-masuk flex gap-3 rounded-2xl border-[3px] border-black bg-white p-3 shadow-[4px_4px_0_#111]">
+              <span className="judul grid size-9 shrink-0 place-items-center rounded-full border-2 border-black bg-red-600 text-lg text-white">{i + 1}</span>
+              <div>
+                <p className="judul text-xl leading-tight">{judul}</p>
+                <p className="text-sm">{isi}</p>
+              </div>
+            </div>
+          ))}
 
           {tab === "umum" && (<>
             {data.admin && (<>

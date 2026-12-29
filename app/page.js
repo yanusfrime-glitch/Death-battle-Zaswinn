@@ -3,20 +3,25 @@ import { useEffect, useRef, useState } from "react";
 import Debat from "./Debat";
 
 const KATEGORI = {
-  Anime: ["Saitama", "Goku", "Vegeta", "Naruto Uzumaki", "Sasuke Uchiha", "Madara Uchiha", "Itachi Uchiha", "Monkey D. Luffy", "Roronoa Zoro", "Ichigo Kurosaki", "Sousuke Aizen", "Gojo Satoru", "Ryomen Sukuna", "Tanjiro Kamado", "Muzan Kibutsuji", "Levi Ackerman", "Eren Yeager", "Light Yagami", "Meliodas", "Asta", "Gon Freecss", "Killua Zoldyck", "Jotaro Kujo", "Dio Brando"],
-  "Novel/LN": ["Sung Jin-Woo", "Rimuru Tempest", "Anos Voldigoad", "Ainz Ooal Gown", "Kirito", "Subaru Natsuki", "Kazuma Satou", "Tatsuya Shiba"],
-  Komik: ["Superman", "Batman", "The Flash", "Wonder Woman", "Thanos", "Hulk", "Thor", "Iron Man", "Spider-Man", "Doctor Strange", "Wolverine", "Deadpool"],
+  Anime: ["Saitama", "Goku", "Vegeta", "Naruto Uzumaki", "Sasuke Uchiha", "Madara Uchiha", "Itachi Uchiha", "Monkey D. Luffy", "Roronoa Zoro", "Ichigo Kurosaki", "Sousuke Aizen", "Gojo Satoru", "Ryomen Sukuna", "Tanjiro Kamado", "Muzan Kibutsuji", "Levi Ackerman", "Eren Yeager", "Light Yagami", "Meliodas", "Asta", "Gon Freecss", "Killua Zoldyck", "Jotaro Kujo", "Dio Brando", "Boruto Uzumaki", "Kakashi Hatake", "Might Guy", "Pain", "Obito Uchiha", "Gohan", "Broly", "Frieza", "Sanji", "Portgas D. Ace", "Trafalgar Law", "Yuji Itadori", "Megumi Fushiguro", "Toji Fushiguro", "Zenitsu Agatsuma", "Yoriichi Tsugikuni", "Mikasa Ackerman", "Edward Elric", "Yusuke Urameshi", "Hisoka Morow", "Alucard", "Guts", "All Might", "Izuku Midoriya"],
+  "Novel/LN": ["Sung Jin-Woo", "Rimuru Tempest", "Anos Voldigoad", "Ainz Ooal Gown", "Kirito", "Subaru Natsuki", "Kazuma Satou", "Tatsuya Shiba", "Ayanokouji Kiyotaka", "Shinoa Hiiragi", "Asuna", "Accelerator", "Touma Kamijou", "Rudeus Greyrat", "Naofumi Iwatani", "Tanya Degurechaff", "Sora", "Diablo", "Veldora Tempest", "Albedo", "Shalltear Bloodfallen", "Emilia", "Megumin", "Yogiri Takatou"],
+  Marvel: ["Thanos", "Hulk", "Thor", "Iron Man", "Spider-Man", "Doctor Strange", "Wolverine", "Deadpool", "Captain America", "Scarlet Witch", "Magneto", "Galactus", "Silver Surfer", "Loki", "Venom", "Carnage", "Black Panther", "Doctor Doom", "Phoenix", "Ghost Rider", "Daredevil", "Punisher", "Vision", "Ultron", "Sentry", "Odin"],
+  DC: ["Superman", "Batman", "The Flash", "Wonder Woman", "Darkseid", "Green Lantern", "Shazam", "Aquaman", "Joker", "Doctor Manhattan", "Black Adam", "Martian Manhunter", "Cyborg", "Supergirl", "Doomsday", "Lex Luthor", "Zatanna", "John Constantine", "The Spectre", "Lobo", "Nightwing", "Reverse-Flash"],
+  Komik: ["Invincible", "Omni-Man", "Spawn", "Hellboy"],
+  Kartun: ["Aang", "Korra", "Ben Tennyson", "Samurai Jack", "Rick Sanchez", "SpongeBob", "Bill Cipher", "Finn the Human", "Steven Universe", "Optimus Prime", "Zuko", "Toph Beifong", "Jake the Dog", "Princess Bubblegum", "Dipper Pines", "Stanford Pines", "Danny Phantom", "Raven", "Starfire", "He-Man", "She-Ra", "Tom Cat", "Jerry Mouse", "Bugs Bunny", "Shrek", "Kim Possible"],
   Game: ["Kratos", "Doom Slayer", "Dante", "Vergil", "Sonic", "Mario", "Link", "Sephiroth"],
-  Lainnya: ["SCP-682", "SCP-173", "Sun Wukong", "Zeus", "Hercules", "Godzilla"],
+  SCP: ["SCP-682", "SCP-173", "SCP-096", "SCP-049", "SCP-999", "SCP-3812", "SCP Scarlet King", "SCP-106", "SCP-076", "SCP-079", "SCP-087", "SCP-939", "SCP-2317", "SCP-3008", "SCP-073", "SCP-105", "SCP-343", "SCP-1048"],
+  WoD: ["Caine (WoD)", "Lilith (WoD)", "Saulot (WoD)", "Zapathasura (WoD)", "Samuel Haight (WoD)", "The Wyrm (WoD)", "Absimiliard (WoD)", "Ennoia (WoD)", "Augustus Giovanni (WoD)", "Tzimisce (WoD)", "Lasombra (WoD)", "Set (WoD)", "Haqim (WoD)", "Ventrue (WoD)", "Malkav (WoD)", "The Weaver (WoD)", "The Wild (WoD)"],
+  Lainnya: ["Sun Wukong", "Zeus", "Hercules", "Godzilla"],
 };
 const ROSTER = Object.values(KATEGORI).flat();
 const STEPS = ["Menganalisis data VS Battles Wiki...", "Menghitung kecepatan dan Tier...", "Membandingkan kemampuan...", "Mensimulasikan pertarungan..."];
 // Foto: public/foto, lalu AniList, lalu Wikipedia, lalu huruf awal
-const BUKAN_ANIME = [...KATEGORI.Komik, ...KATEGORI.Game, ...KATEGORI.Lainnya];
+const BUKAN_ANIME = Object.entries(KATEGORI).filter(([k]) => k !== "Anime" && k !== "Novel/LN").flatMap(([, v]) => v);
 const cache = new Map();
 const norm = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
 
-const JUDUL_WIKI = { Kratos: "Kratos (God of War)", "Doom Slayer": "Doomguy", Superman: "Superman", Batman: "Batman", "The Flash": "Flash (DC Comics character)", "Wonder Woman": "Wonder Woman", Thanos: "Thanos", Hulk: "Hulk", Thor: "Thor (Marvel Comics)", "Iron Man": "Iron Man", "Spider-Man": "Spider-Man", "Doctor Strange": "Doctor Strange", Wolverine: "Wolverine (character)", Deadpool: "Deadpool", Dante: "Dante (Devil May Cry)", Vergil: "Vergil (Devil May Cry)", Sonic: "Sonic the Hedgehog (character)", Mario: "Mario", Link: "Link (The Legend of Zelda)", Sephiroth: "Sephiroth (Final Fantasy)", Godzilla: "Godzilla" };
+const JUDUL_WIKI = { Kratos: "Kratos (God of War)", "Doom Slayer": "Doomguy", Superman: "Superman", Batman: "Batman", "The Flash": "Flash (DC Comics character)", "Wonder Woman": "Wonder Woman", Thanos: "Thanos", Hulk: "Hulk", Thor: "Thor (Marvel Comics)", "Iron Man": "Iron Man", "Spider-Man": "Spider-Man", "Doctor Strange": "Doctor Strange", Wolverine: "Wolverine (character)", Deadpool: "Deadpool", Dante: "Dante (Devil May Cry)", Vergil: "Vergil (Devil May Cry)", Sonic: "Sonic the Hedgehog (character)", Mario: "Mario", Link: "Link (The Legend of Zelda)", Sephiroth: "Sephiroth (Final Fantasy)", Godzilla: "Godzilla", "Captain America": "Captain America", "Scarlet Witch": "Scarlet Witch", Magneto: "Magneto (Marvel Comics)", Galactus: "Galactus", "Silver Surfer": "Silver Surfer", Darkseid: "Darkseid", "Green Lantern": "Green Lantern", Shazam: "Captain Marvel (DC Comics)", Aquaman: "Aquaman", Joker: "Joker (character)", "Doctor Manhattan": "Doctor Manhattan", Invincible: "Invincible (character)", "Omni-Man": "Omni-Man", Spawn: "Spawn (character)", Hellboy: "Hellboy", Aang: "Aang", Korra: "Korra", "Ben Tennyson": "Ben Tennyson", "Samurai Jack": "Samurai Jack", "Rick Sanchez": "Rick Sanchez", SpongeBob: "SpongeBob SquarePants (character)", "Bill Cipher": "Bill Cipher", "Finn the Human": "Finn the Human", "Steven Universe": "Steven Universe (character)", "Optimus Prime": "Optimus Prime", "Loki": "Loki (Marvel Comics)", "Venom": "Venom (character)", "Carnage": "Carnage (character)", "Black Panther": "Black Panther (character)", "Doctor Doom": "Doctor Doom", "Phoenix": "Jean Grey", "Vision": "Vision (Marvel Comics)", "Sentry": "Sentry (Robert Reynolds)", "Odin": "Odin (Marvel Comics)", "Cyborg": "Cyborg (DC Comics)", "Doomsday": "Doomsday (DC Comics)", "Lobo": "Lobo (DC Comics)", "Raven": "Raven (DC Comics)", "Starfire": "Starfire (Teen Titans)", "Spectre": "Spectre (DC Comics character)", "The Spectre": "Spectre (DC Comics character)", "Punisher": "Punisher", "Zuko": "Zuko", "She-Ra": "She-Ra", "Shrek": "Shrek (character)", "Tom Cat": "Tom Cat", "Jerry Mouse": "Jerry Mouse" };
 
 // gabungkan banyak nama dalam satu permintaan supaya tidak kena batas AniList
 let antrean = [], jadwal;
@@ -84,6 +89,8 @@ async function cariFoto(name) {
   try {
     if ((await fetch(lokal, { method: "HEAD" })).ok) return lokal;
   } catch {}
+  // SCP dan WoD jarang punya gambar di Wikipedia; daripada salah gambar, pakai huruf awal
+  if (KATEGORI.SCP.includes(name) || KATEGORI.WoD.includes(name)) return "";
   if (!BUKAN_ANIME.includes(name)) {
     const url = SERI[name] ? await dariSeri(name) : await anilist(name);
     if (url) return url;
