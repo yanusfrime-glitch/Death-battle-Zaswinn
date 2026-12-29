@@ -39,6 +39,18 @@ export default function Debat({ pick, setPick, Roster }) {
 
   const tutupInfo = () => { infoKe.current++; setInfo(""); };
 
+  const hasilRef = useRef(null);
+  // begitu putusan keluar: hapus pesan "juri sedang menilai" dan geser ke hasil
+  const adaPutusan = !!room?.putusan;
+  useEffect(() => {
+    if (!adaPutusan) return;
+    setPesan("");
+    hasilRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [adaPutusan]);
+
+  // ganti P1/P2 di teks juri dengan nama pemain
+  const pakaiNama = (t) => String(t ?? "").replace(/\b[Pp]([12])\b/g, (m, n) => room?.["p" + n]?.nama || m);
+
   const simpan = (s) => {
     infoKe.current++;
     setSesi(s);
@@ -237,32 +249,39 @@ export default function Debat({ pick, setPick, Roster }) {
       </div>
 
       {room && (
-        <button type="button" className={"tombol w-full " + (room.privat?.[room.saya] ? "merah" : "")} disabled={sibuk}
+        <div className="flex items-stretch gap-2">
+          <button type="button" aria-pressed={!!room.privat?.[room.saya]} className={"tombol shrink-0 !text-base " + (room.privat?.[room.saya] ? "merah" : "")} disabled={sibuk}
           onClick={() => jalankan(async () => {
             await panggil({ aksi: "privat", nilai: !room.privat?.[room.saya], ...sesi });
             setRoom(await panggil({ aksi: "lihat", ...sesi }));
           })}>
-          {room.privat?.[room.saya] ? "🔒 Info karaktermu PRIVAT (ketuk untuk buka)" : "🔓 Info karaktermu terbuka (ketuk untuk privat)"}
-        </button>
-      )}
-
-      {room && !room.putusan && !perluJuri && (
-        <div className="panel space-y-2 p-3">
-          <p className="judul text-xl">⚖ AI JURI · PENENTU PEMENANG</p>
-          <div className="h-4 overflow-hidden rounded-full border-2 border-black bg-white">
-            <div className="h-full bg-red-600 transition-all duration-700" style={{ width: `${(room.pesan.length / room.total) * 100}%` }} />
-          </div>
-          <p className="text-sm">Memutuskan setelah {room.total} argumen masuk ({room.pesan.length}/{room.total}).</p>
+            {room.privat?.[room.saya] ? "🔒 Privat" : "🔓 Terbuka"}
+          </button>
+          {!room.putusan && !perluJuri && (
+            <div className="panel min-w-0 flex-1 px-3 py-2">
+              <p className="judul">⚖ AI JURI · {room.pesan.length}/{room.total}</p>
+              <div className="h-2 overflow-hidden rounded-full border border-black bg-white">
+                <div className="h-full bg-red-600 transition-all duration-700" style={{ width: `${(room.pesan.length / room.total) * 100}%` }} />
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {info && (
         <div className="panel fixed inset-x-3 bottom-24 z-50 mx-auto max-w-xl space-y-2 rounded-2xl p-3 text-left" role="dialog" aria-label="Info karakter">
           {/* bersihkan tanda markdown dan pecah jadi poin */}
+          {info === "Mencari info karakter..." ? (
+            <div role="status" className="space-y-2">
+              <p className="judul animate-pulse">Mencari info karakter...</p>
+              {["w-full", "w-5/6", "w-2/3"].map((w) => <div key={w} className={"h-3 animate-pulse rounded bg-black/15 " + w} />)}
+            </div>
+          ) : (<>
           <div className="max-h-[50vh] overflow-y-auto whitespace-pre-line text-sm leading-relaxed">
             {info.replace(/\*+|^#+\s*/gm, "").replace(/\s+(?=\d\.\s)/g, "\n\n").replace(/\s+(?=(Feat|Kemampuan|Kelemahan|Tier|Kekuatan|Kecepatan|Daya tahan)[^.:\n]{0,20}:)/g, "\n\n")}
           </div>
           <p className="text-xs opacity-70">Info dari AI, bisa salah. Cek lagi sebelum dipakai debat.</p>
+          </>)}
           <button type="button" className="tombol w-full" onClick={tutupInfo}>× Tutup info</button>
         </div>
       )}
@@ -289,19 +308,18 @@ export default function Debat({ pick, setPick, Roster }) {
       </div>
 
       {giliranku && (
-        <div className="panel space-y-2 p-3 sm:p-4">
-          <p className="label">GILIRANMU · TULIS ARGUMEN</p>
+        <div className="panel sticky bottom-24 z-30 flex items-end gap-2 rounded-2xl p-2">
           <textarea
-            className="isian"
-            rows={3}
+            className="isian min-w-0 flex-1"
+            rows={2}
             maxLength={600}
-            placeholder="Giliranmu: tulis argumen dan feat (maks. 600 karakter)"
+            placeholder="Giliranmu: argumen + feat"
             value={teks}
             onChange={(e) => setTeks(e.target.value)}
           />
           <button
             type="button"
-            className="tombol merah w-full"
+            className="tombol merah shrink-0"
             disabled={sibuk || !teks.trim()}
             onClick={() =>
               jalankan(async () => {
@@ -311,7 +329,7 @@ export default function Debat({ pick, setPick, Roster }) {
               })
             }
           >
-            {sibuk ? "Mengirim..." : "Kirim argumen"}
+            {sibuk ? "..." : "Kirim"}
           </button>
         </div>
       )}
@@ -332,7 +350,7 @@ export default function Debat({ pick, setPick, Roster }) {
       )}
 
       {room?.putusan && (
-        <div className="panel dipilih space-y-3 p-4 sm:p-5" aria-live="polite">
+        <div ref={hasilRef} className="panel dipilih scroll-mt-3 space-y-3 p-4 sm:p-5" aria-live="polite">
           <div className="flex items-center gap-3">
             <span className="grid size-12 place-items-center rounded-full border-2 border-black bg-red-600 text-2xl text-white">⚖</span>
             <div><p className="label">HASIL RESMI · AI JURI</p><p className="judul text-2xl">{room[room.putusan.pemenang]?.nama || room.putusan.pemenang} MENANG!</p></div>
@@ -341,14 +359,14 @@ export default function Debat({ pick, setPick, Roster }) {
             <div key={p} className="panel p-2"><p className="judul text-3xl">{room.putusan.skor[i]}</p><p className="text-xs font-bold">{room[p]?.nama}</p></div>
           ))}</div>}
           <div className="rounded-xl border-2 border-black/15 bg-white/70 p-3 text-sm leading-relaxed text-black">
-            <p className="mb-1 font-black">ALASAN KEPUTUSAN</p><p>{room.putusan.alasan}</p>
+            <p className="mb-1 font-black">ALASAN KEPUTUSAN</p><p>{pakaiNama(room.putusan.alasan)}</p>
           </div>
-          {Array.isArray(room.putusan.cek) && room.putusan.cek.length > 0 && <div className="space-y-2"><p className="label">RINCIAN PENILAIAN</p>{room.putusan.cek.map((c, i) => <p key={i} className="rounded-lg bg-black/5 p-2 text-sm">• {c}</p>)}</div>}
+          {Array.isArray(room.putusan.cek) && room.putusan.cek.length > 0 && <div className="space-y-2"><p className="label">RINCIAN PENILAIAN</p>{room.putusan.cek.map((c, i) => <p key={i} className="rounded-lg bg-black/5 p-2 text-sm">• {pakaiNama(c)}</p>)}</div>}
           {room.putusan.difficulty && <p className="text-sm font-bold">Tingkat debat: {room.putusan.difficulty}</p>}
         </div>
       )}
 
-      {pesan && <p role="alert" className="balon">{pesan}</p>}
+      {pesan && !(room?.putusan && /menilai/i.test(pesan)) && <p role="alert" className="balon">{pesan}</p>}
 
       <button
         type="button"
