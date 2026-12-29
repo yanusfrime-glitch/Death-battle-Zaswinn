@@ -11,6 +11,22 @@ const panggil = async (body) => {
   return d;
 };
 
+// ombak: SVG yang diulang ke samping supaya geraknya mulus tanpa putus
+const ombak = (warna) => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='20' preserveAspectRatio='none'%3E%3Cpath d='M0 10Q40 0 80 10T160 10V20H0Z' fill='${warna}'/%3E%3C/svg%3E")`;
+const GAYA = `
+.gelombang{isolation:isolate;overflow:hidden;animation:apung 3.6s ease-in-out infinite}
+.gelombang+.gelombang{animation-delay:-1.8s}
+.gelombang::before,.gelombang::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--tinggi,30%);z-index:-1;pointer-events:none;background:${ombak("%23e8192c")} repeat-x 0 0/160px 20px,linear-gradient(var(--isi),var(--isi)) no-repeat bottom/100% calc(100% - 19px);opacity:.18;animation:alir 4s linear infinite,naik 1.4s cubic-bezier(.22,1,.36,1) backwards}
+.gelombang::after{opacity:.12;animation:alir 6.5s linear infinite reverse,naik 1.8s cubic-bezier(.22,1,.36,1) backwards}
+.gelombang{--isi:#e8192c}
+.kalah-ombak{--isi:#111}
+.kalah-ombak::before,.kalah-ombak::after{background-image:${ombak("%23111")},linear-gradient(var(--isi),var(--isi))}
+@keyframes alir{to{background-position:160px 0,0 100%}}
+@keyframes naik{from{height:0}}
+@keyframes apung{50%{translate:0 -5px}}
+@media (prefers-reduced-motion:reduce){.gelombang,.gelombang::before,.gelombang::after{animation:none}}
+`;
+
 export default function Debat({ pick, setPick, Roster }) {
   const [nama, setNama] = useState("");
   const [kode, setKode] = useState(() =>
@@ -227,6 +243,7 @@ export default function Debat({ pick, setPick, Roster }) {
 
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+      <style dangerouslySetInnerHTML={{ __html: GAYA }} />
       <div className="panel flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
         <div className="min-w-0">
           <p className="label">RUANG DISKUSI</p>
@@ -239,7 +256,7 @@ export default function Debat({ pick, setPick, Roster }) {
         {room && (
           <div className="grid w-full grid-cols-2 gap-2">
             {["p1", "p2"].map((s) => room[s] ? (
-              <button type="button" key={s} className="tombol !flex !min-w-0 !flex-col !items-start !justify-start !rounded-xl !px-4 !text-left !text-sm" onClick={() => lihatInfo(s)}>
+              <button type="button" key={s} className="tombol gelombang !flex !min-w-0 !flex-col !items-start !justify-start !rounded-xl !px-4 !text-left !text-sm" onClick={() => lihatInfo(s)}>
                 <span className="block text-xs opacity-70">{s === "p1" ? "PEMAIN 1" : "PEMAIN 2"}</span>
                 <span className="block w-full break-words">{room[s].nama}</span>
                 <span className="block w-full break-words text-xs opacity-75">{room[s].char} · {room.privat?.[s] ? (s === room.saya ? "🔒 privat (kamu)" : "🔒 privat") : "info ⓘ"}</span>
@@ -357,7 +374,7 @@ export default function Debat({ pick, setPick, Roster }) {
             <div><p className="label">HASIL RESMI · AI JURI</p><p className="judul text-2xl">{room[room.putusan.pemenang]?.nama || room.putusan.pemenang} MENANG!</p></div>
           </div>
           {room.putusan.skor && <div className="grid grid-cols-2 gap-2 text-center">{["p1", "p2"].map((p, i) => (
-            <div key={p} className="panel p-2"><p className="judul text-3xl">{room.putusan.skor[i]}</p><p className="text-xs font-bold">{room[p]?.nama}</p></div>
+            <div key={p} style={{ "--tinggi": `${Math.max(20, room.putusan.skor[i])}%` }} className={"panel gelombang relative rounded-xl p-2 " + (room.putusan.pemenang === p ? "" : "kalah-ombak")}><p className="judul text-3xl">{room.putusan.skor[i]}</p><p className="text-xs font-bold">{room[p]?.nama}</p></div>
           ))}</div>}
           <div className="rounded-xl border-2 border-black/15 bg-white/70 p-3 text-sm leading-relaxed text-black">
             <p className="mb-1 font-black">ALASAN KEPUTUSAN</p><p>{pakaiNama(room.putusan.alasan)}</p>
