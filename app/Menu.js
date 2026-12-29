@@ -32,6 +32,16 @@ export default function Menu() {
   const area = useRef(null);
   const [geser, setGeser] = useState(0); // geser ke kiri untuk menutup
   const awal = useRef(null);
+  const [layar, setLayar] = useState(null); // area yang tidak tertutup keyboard
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!buka || !vv) return setLayar(null);
+    const ukur = () => setLayar({ top: vv.offsetTop, height: vv.height, bottom: "auto" });
+    ukur();
+    vv.addEventListener("resize", ukur);
+    vv.addEventListener("scroll", ukur);
+    return () => { vv.removeEventListener("resize", ukur); vv.removeEventListener("scroll", ukur); };
+  }, [buka]);
   const mulai = (e) => { awal.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
   const gerak = (e) => {
     if (!awal.current) return;
@@ -103,7 +113,7 @@ export default function Menu() {
         {kabar > dilihat && <span aria-label="Ada kabar baru" className="m-titik absolute -right-1 -top-1 size-4 rounded-full border-2 border-white bg-red-600" />}
       </button>
       <div className={"fixed inset-0 z-50 bg-black/50 transition-opacity duration-300 " + (buka ? "" : "pointer-events-none opacity-0")} onClick={() => setBuka(false)} />
-      <aside inert={!buka} onTouchStart={mulai} onTouchMove={gerak} onTouchEnd={lepas} onTouchCancel={lepas} style={buka && geser ? { transform: `translateX(${geser}px)`, transition: "none" } : { touchAction: "pan-y" }} className={"fixed inset-y-0 left-0 z-50 flex w-[90%] max-w-sm flex-col overflow-hidden rounded-r-3xl border-r-4 border-black bg-[#efe9df] text-black transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] " + (buka ? "" : "-translate-x-full")}>
+      <aside inert={!buka} onTouchStart={mulai} onTouchMove={gerak} onTouchEnd={lepas} onTouchCancel={lepas} style={{ ...layar, touchAction: "pan-y", ...(buka && geser ? { transform: `translateX(${geser}px)`, transition: "none" } : {}) }} className={"fixed inset-y-0 left-0 z-50 flex w-[90%] max-w-sm flex-col overflow-hidden rounded-r-3xl border-r-4 border-black bg-[#efe9df] text-black transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] " + (buka ? "" : "-translate-x-full")}>
         <div className="relative flex shrink-0 items-center justify-between overflow-hidden bg-red-600 px-4 pb-6 pt-3 text-white [clip-path:polygon(0_0,100%_0,100%_100%,0_calc(100%-14px))]">
           <span aria-hidden="true" className="m-garis" />
           <div onClick={ketukJudul} className="relative select-none">
