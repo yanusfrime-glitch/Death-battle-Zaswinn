@@ -46,7 +46,7 @@ export async function POST(req) {
         const k = `menu:setuju:${p.id}`;
         if (!(await redis.sadd(k, ip))) await redis.srem(k, ip);
       } else if (!admin) return gagal("Khusus admin.", 403);
-      else if (b.aksi === "balas") await redis.hset(PESAN, { [p.id]: { ...p, balasan: bersih(b.teks, 500) } });
+      else if (b.aksi === "balas") await redis.hset(PESAN, { [p.id]: { ...p, balasan: bersih(b.teks, 500), waktuBalas: Date.now() } });
       else await redis.hdel(PESAN, p.id);
     } else if (b.aksi === "umumkan") {
       if (!admin) return gagal("Khusus admin.", 403);
