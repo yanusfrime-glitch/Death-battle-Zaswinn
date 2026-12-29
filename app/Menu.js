@@ -8,7 +8,14 @@ const GAYA = `main header{padding-left:3.5rem}
 @keyframes m-masuk{from{opacity:0;transform:translateY(14px) scale(.97)}}
 .m-titik{animation:m-titik 1.2s ease-in-out infinite alternate}
 @keyframes m-titik{to{scale:1.35}}
-@media (prefers-reduced-motion:reduce){.m-masuk,.m-titik,.m-garis{animation:none}}`;
+aside.m-panel{transition:translate .45s cubic-bezier(.2,.9,.3,1.15),transform .45s cubic-bezier(.2,.9,.3,1.15),width .4s cubic-bezier(.2,.9,.3,1.3)}
+.m-item{animation:m-item .5s cubic-bezier(.2,.9,.3,1.4) backwards}
+@keyframes m-item{from{opacity:0;translate:-60px 0}}
+.m-hentak{animation:m-hentak .5s .1s backwards}
+@keyframes m-hentak{from{opacity:0;scale:2;rotate:-8deg}}
+.m-goyang{animation:m-goyang .5s}
+@keyframes m-goyang{30%{rotate:-20deg;scale:1.3}60%{rotate:15deg}}
+@media (prefers-reduced-motion:reduce){.m-masuk,.m-titik,.m-garis,.m-item,.m-hentak,.m-goyang{animation:none}aside.m-panel{transition:none}}`;
 
 const jam = (w) => new Date(w).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const baca = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
@@ -51,6 +58,8 @@ export default function Menu() {
   const lepas = () => { if (geser < -80) setBuka(false); setGeser(0); awal.current = null; };
   const [ruang, setRuang] = useState("publik"); // publik atau privat
   const privat = ruang === "privat";
+  const [lihatDaftar, setLihatDaftar] = useState(true); // daftar pilihan atau isinya
+  const [ciut, setCiut] = useState(false);
   const daftar = data.pesan.filter((p) => !!p.privat === privat);
 
   const panggil = async (isi = {}, pakaiSandi = data.admin ? sandi : "", diam = false) => {
@@ -85,14 +94,14 @@ export default function Menu() {
   }, [buka, kabar]);
   useEffect(() => {
     if (buka && area.current) area.current.scrollTop = tab === "chat" ? area.current.scrollHeight : 0;
-  }, [buka, tab, ruang, data.pesan.length]);
+  }, [buka, tab, ruang, data.pesan.length, lihatDaftar]);
 
-  const bukaMenu = () => { setBatasBaru(dilihat); setBuka(true); };
+  const bukaMenu = () => { setBatasBaru(dilihat); setLihatDaftar(true); setBuka(true); };
   const ketukJudul = () => {
     const k = ketuk.current, kini = Date.now();
     k.n = kini - k.t < 1000 ? k.n + 1 : 1;
     k.t = kini;
-    if (k.n >= 5) { setPintu(true); setTab("admin"); }
+    if (k.n >= 5) { setPintu(true); setTab("admin"); setLihatDaftar(false); }
   };
   const kirim = async (e) => {
     e.preventDefault();
@@ -101,8 +110,16 @@ export default function Menu() {
     if (await panggil({ aksi: "kirim", ...form, privat })) setForm({ ...form, teks: "" });
   };
 
-  const tabs = [["chat", "💬 Chat"], ["umum", "📢 Info"], ...(pintu || data.admin ? [["admin", "🔑 Admin"]] : [])];
-  const posisi = Math.max(0, tabs.findIndex((t) => t[0] === tab));
+  const jumlah = (rahasia) => data.pesan.filter((p) => !!p.privat === rahasia).length;
+  const pilihan = [
+    { ikon: "💬", label: "Chat Publik", tab: "chat", ruang: "publik", n: jumlah(false) },
+    { ikon: "🔒", label: "Chat Pribadi", tab: "chat", ruang: "privat", n: jumlah(true) },
+    { ikon: "📢", label: "Pengumuman", tab: "umum", n: data.umum.filter((u) => u.waktu > batasBaru).length },
+    ...(pintu || data.admin ? [{ ikon: "🔑", label: "Admin", tab: "admin" }] : []),
+  ];
+  const aktif = (m) => tab === m.tab && (!m.ruang || ruang === m.ruang);
+  const kecil = lihatDaftar && ciut;
+  const pilih = (m) => { setTab(m.tab); if (m.ruang) setRuang(m.ruang); setLihatDaftar(false); };
   const chip = (aktif) => "rounded-full border-2 border-black px-3 py-1 text-xs font-bold transition-colors " + (aktif ? "bg-red-600 text-white" : "bg-white");
 
   return (
@@ -113,36 +130,36 @@ export default function Menu() {
         {kabar > dilihat && <span aria-label="Ada kabar baru" className="m-titik absolute -right-1 -top-1 size-4 rounded-full border-2 border-white bg-red-600" />}
       </button>
       <div className={"fixed inset-0 z-50 bg-black/50 transition-opacity duration-300 " + (buka ? "" : "pointer-events-none opacity-0")} onClick={() => setBuka(false)} />
-      <aside inert={!buka} onTouchStart={mulai} onTouchMove={gerak} onTouchEnd={lepas} onTouchCancel={lepas} style={{ ...layar, touchAction: "pan-y", ...(buka && geser ? { transform: `translateX(${geser}px)`, transition: "none" } : {}) }} className={"fixed inset-y-0 left-0 z-50 flex w-[90%] max-w-sm flex-col overflow-hidden rounded-r-3xl border-r-4 border-black bg-[#efe9df] text-black transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] " + (buka ? "" : "-translate-x-full")}>
+      <aside inert={!buka} onTouchStart={mulai} onTouchMove={gerak} onTouchEnd={lepas} onTouchCancel={lepas} style={{ ...layar, touchAction: "pan-y", ...(buka && geser ? { transform: `translateX(${geser}px)`, transition: "none" } : {}) }} className={"m-panel fixed inset-y-0 left-0 z-50 flex max-w-sm " + (kecil ? "w-[76px] " : lihatDaftar ? "w-[270px] " : "w-[90%] ") + "flex-col overflow-hidden rounded-r-3xl border-r-4 border-black bg-[#efe9df] text-black transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] " + (buka ? "" : "-translate-x-full")}>
         <div className="relative flex shrink-0 items-center justify-between overflow-hidden bg-red-600 px-4 pb-6 pt-3 text-white [clip-path:polygon(0_0,100%_0,100%_100%,0_calc(100%-14px))]">
           <span aria-hidden="true" className="m-garis" />
-          <div onClick={ketukJudul} className="relative select-none">
-            <p className="judul -rotate-3 text-5xl leading-none [text-shadow:3px_3px_0_#111]">MENU</p>
-            <p className="text-xs font-bold opacity-90">{data.admin ? "Mode admin" : "ZaswinDBA"}</p>
-          </div>
-          <button type="button" aria-label="Tutup menu" className="relative grid size-10 place-items-center rounded-full border-2 border-black bg-white text-xl font-black text-black" onClick={() => setBuka(false)}>×</button>
+          <button type="button" aria-label={lihatDaftar ? "Ciutkan menu" : "Kembali ke daftar menu"} className="relative grid size-11 shrink-0 place-items-center rounded-full border-2 border-black bg-white text-xl font-black text-black" onClick={() => (lihatDaftar ? setCiut(!ciut) : setLihatDaftar(true))}>{lihatDaftar ? "⇆" : "←"}</button>
+          {!kecil && (<>
+            <div onClick={ketukJudul} className="relative min-w-0 flex-1 select-none px-3">
+              <p key={lihatDaftar ? "menu" : tab + ruang} className="m-hentak judul -rotate-3 whitespace-nowrap text-3xl leading-none [text-shadow:2px_2px_0_#111]">{lihatDaftar ? "MENU" : pilihan.find(aktif)?.label}</p>
+              <p className="text-xs font-bold opacity-90">{data.admin ? "Mode admin" : "ZaswinDBA"}</p>
+            </div>
+            <button type="button" aria-label="Tutup menu" className="relative grid size-10 shrink-0 place-items-center rounded-full border-2 border-black bg-white text-xl font-black text-black" onClick={() => setBuka(false)}>×</button>
+          </>)}
         </div>
 
-        <div className="relative m-2 flex rounded-full border-[3px] border-black bg-white p-1">
-          <span className="absolute inset-y-1 left-1 rounded-full bg-red-600 transition-transform duration-300 ease-out" style={{ width: `calc((100% - .5rem) / ${tabs.length})`, transform: `translateX(${posisi * 100}%)` }} />
-          {tabs.map(([k, l]) => (
-            <button type="button" key={k} className={"judul relative flex-1 py-1 text-lg transition-colors " + (tab === k ? "text-white" : "")} onClick={() => setTab(k)}>{l}</button>
-          ))}
-        </div>
-        {info && <p role="alert" className="m-masuk mx-2 rounded-xl border-2 border-black bg-white p-2 text-sm">{info}</p>}
-
-        {tab === "chat" && (
-          <div className="mx-3 mb-1 grid grid-cols-2 gap-2">
-            {[["publik", "🌍 Publik"], ["privat", "🔒 Pribadi"]].map(([k, l]) => (
-              <button type="button" key={k} aria-pressed={ruang === k} className={"rounded-xl border-2 border-black py-1 text-sm font-black transition-colors " + (ruang === k ? "bg-[#111] text-white" : "bg-white")} onClick={() => setRuang(k)}>
-                {l} ({data.pesan.filter((p) => !!p.privat === (k === "privat")).length})
+        {lihatDaftar && (
+          <nav key={String(buka)} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
+            {pilihan.map((m, i) => (
+              <button type="button" key={m.label} aria-label={m.label} style={{ animationDelay: `${i * 80}ms` }} className={"m-item judul flex w-full items-center gap-3 whitespace-nowrap rounded-2xl border-2 px-3 py-3 text-xl " + (aktif(m) ? "border-black bg-white text-red-600 shadow-[3px_3px_0_#111]" : "border-transparent")} onClick={() => pilih(m)}>
+                <span className={"w-7 shrink-0 text-center " + (aktif(m) ? "m-goyang" : "")}>{m.ikon}</span>
+                {!ciut && <span>{m.label}</span>}
+                {!ciut && m.n > 0 && <span className="ml-auto rounded-full bg-red-600 px-2 text-sm text-white">{m.n}</span>}
               </button>
             ))}
-          </div>
+          </nav>
         )}
-        {tab === "chat" && privat && <p className="px-3 text-center text-sm">{data.admin ? "Pesan pribadi dari pemain, balasanmu cuma dilihat pengirimnya." : "Cuma kamu dan admin yang bisa lihat."}</p>}
 
-        <div ref={area} key={tab + ruang} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3">
+        {info && <p role="alert" className="m-masuk mx-2 rounded-xl border-2 border-black bg-white p-2 text-sm">{info}</p>}
+
+        {!lihatDaftar && tab === "chat" && privat && <p className="px-3 text-center text-sm">{data.admin ? "Pesan pribadi dari pemain, balasanmu cuma dilihat pengirimnya." : "Cuma kamu dan admin yang bisa lihat."}</p>}
+
+        {!lihatDaftar && <div ref={area} key={tab + ruang} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3">
           {tab === "chat" && [...daftar].reverse().map((p, i) => (
             <div key={p.id} style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }} className={"m-masuk flex flex-col gap-1 " + (p.punyaku ? "items-end" : "items-start")}>
               <div className={"relative max-w-[85%] rounded-2xl border-2 border-black px-3 py-2 text-sm shadow-[2px_2px_0_#111] " + (p.punyaku ? "rounded-br-sm bg-[#111] text-white" : "ml-10 rounded-bl-sm bg-white")}>
@@ -195,9 +212,9 @@ export default function Menu() {
               <button type="submit" disabled={sibuk || !sandi} className="tombol merah w-full">Masuk</button>
             </form>
           ))}
-        </div>
+        </div>}
 
-        {tab === "chat" && !data.admin && (
+        {!lihatDaftar && tab === "chat" && !data.admin && (
           <form onSubmit={kirim} className="space-y-2 border-t-4 border-black bg-white p-2">
             <div className="flex flex-wrap items-center gap-1">
               {["Ide", "Protes", "Bug"].map((j) => (
