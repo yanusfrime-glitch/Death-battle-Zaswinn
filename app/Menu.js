@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
-const GAYA = `main header{position:sticky;top:0;z-index:30;margin:-.75rem -.75rem 0;padding:.75rem 4rem .5rem 5rem;background:radial-gradient(#0003 1px,transparent 1.6px) 0 0/8px 8px,#f4f1ea;transition:translate .25s ease-out}
-.m-tombol{transition:translate .25s ease-out,scale .12s}
+const GAYA = `main header{position:relative;padding-left:4.5rem}
+.m-tombol{transition:scale .12s}
 .m-tombol:active{scale:.9}
-html.turun main header,html.turun .m-tombol{translate:0 -160%}
 .m-garis{position:absolute;inset:-150%;background:repeating-conic-gradient(#fff3 0 3deg,transparent 3deg 11deg);animation:m-putar 40s linear infinite;pointer-events:none}
 @keyframes m-putar{to{rotate:1turn}}
 .m-masuk{animation:m-masuk .35s cubic-bezier(.22,1,.36,1) backwards}
@@ -192,19 +192,9 @@ export default function Menu() {
     if (buka && area.current) area.current.scrollTop = tab === "chat" ? area.current.scrollHeight : 0;
   }, [buka, tab, ruang, data.pesan.length, lihatDaftar]);
 
-  // tombol menu dan judul sembunyi saat digeser ke bawah, muncul lagi saat digeser ke atas
-  useEffect(() => {
-    let y = 0;
-    const geserHalaman = (e) => {
-      if (e.target.tagName !== "MAIN") return;
-      const n = e.target.scrollTop;
-      if (Math.abs(n - y) < 6) return;
-      document.documentElement.classList.toggle("turun", n > y && n > 80);
-      y = n;
-    };
-    document.addEventListener("scroll", geserHalaman, { capture: true, passive: true });
-    return () => document.removeEventListener("scroll", geserHalaman, true);
-  }, []);
+  // tombol menu ditaruh di dalam judul halaman, jadi diam di tempatnya tanpa mengikuti geseran
+  const [judulHalaman, setJudulHalaman] = useState(null);
+  useEffect(() => { setJudulHalaman(document.querySelector("main header")); }, []);
   const bukaMenu = () => { setBatasBaru(dilihat); setLihatDaftar(true); setBuka(true); };
   const ketukJudul = () => {
     const k = ketuk.current, kini = Date.now();
@@ -283,10 +273,13 @@ export default function Menu() {
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: GAYA }} />
-      <button type="button" aria-label="Buka menu" className="m-tombol fixed left-3 top-4 z-40 grid size-[52px] -rotate-3 place-items-center rounded-2xl border-[3px] border-black bg-red-600 shadow-[4px_4px_0_#111]" onClick={bukaMenu}>
+      {judulHalaman && createPortal(
+      <button type="button" aria-label="Buka menu" className="m-tombol absolute left-0 top-1 z-10 grid size-[52px] -rotate-3 place-items-center rounded-2xl border-[3px] border-black bg-red-600 shadow-[4px_4px_0_#111]" onClick={bukaMenu}>
         <svg viewBox="0 0 30 30" aria-hidden="true" className="size-8" fill="#fff"><path d="M3 8L29 3 24 9 3 10zM1 16l23-3-5 6-18 1zM6 24l21-3-6 6-15-1z" /></svg>
         {kabar > dilihat && <span aria-label="Ada kabar baru" className="m-titik absolute -right-1 -top-1 size-4 rounded-full border-2 border-black bg-yellow-300" />}
-      </button>
+      </button>,
+        judulHalaman
+      )}
       <div className={"fixed inset-0 z-50 bg-black/50 transition-opacity duration-300 " + (buka ? "" : "pointer-events-none opacity-0")} onClick={() => setBuka(false)} />
       <aside inert={!buka} onTouchStart={mulai} onTouchMove={gerak} onTouchEnd={lepas} onTouchCancel={lepas} style={{ ...layar, touchAction: "pan-y", ...(buka && geser ? { transform: `translateX(${geser}px)`, transition: "none" } : {}) }} className={"m-panel fixed inset-y-0 left-0 z-50 flex max-w-sm " + (kecil ? "w-[76px] " : lihatDaftar ? "w-[270px] " : "w-[90%] ") + "flex-col overflow-hidden rounded-r-3xl border-r-4 border-black bg-[#efe9df] text-black transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] " + (buka ? "" : "-translate-x-full")}>
         <div className="relative flex shrink-0 items-center justify-between overflow-hidden bg-red-600 px-4 pb-6 pt-3 text-white [clip-path:polygon(0_0,100%_0,100%_100%,0_calc(100%-14px))]">
