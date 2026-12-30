@@ -107,9 +107,9 @@ async function cariFoto(name, simpanan) {
   // terima huruf kecil (bill-cipher.jpg) maupun huruf besar di awal kata (Bill-Cipher.jpg)
   const dasar = norm(name).trim().replace(/ +/g, "-");
   const besar = dasar.replace(/(^|-)[a-z]/g, (h) => h.toUpperCase());
-  for (const file of [dasar, besar]) {
+  for (const file of [dasar, besar].flatMap((f) => [`${f}.jpg`, `${f}.png`])) {
     try {
-      const lokal = `/foto/${file}.jpg`;
+      const lokal = `/foto/${file}`;
       if ((await fetch(lokal, { method: "HEAD" })).ok) return lokal;
     } catch {}
   }
