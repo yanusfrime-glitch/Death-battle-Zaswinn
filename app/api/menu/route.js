@@ -48,6 +48,11 @@ export async function POST(req) {
       } else if (!admin) return gagal("Khusus admin.", 403);
       else if (b.aksi === "balas") await redis.hset(PESAN, { [p.id]: { ...p, balasan: bersih(b.teks, 500), waktuBalas: Date.now() } });
       else await redis.hdel(PESAN, p.id);
+    } else if (b.aksi === "hapusUmum") {
+      if (!admin) return gagal("Khusus admin.", 403);
+      const sisa = (await redis.lrange(UMUM, 0, 19)).filter((u) => u.waktu !== Number(b.waktu));
+      await redis.del(UMUM);
+      if (sisa.length) await redis.rpush(UMUM, ...sisa);
     } else if (b.aksi === "umumkan") {
       if (!admin) return gagal("Khusus admin.", 403);
       const teks = bersih(b.teks, 500);
