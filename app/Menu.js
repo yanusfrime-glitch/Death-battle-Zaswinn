@@ -48,14 +48,66 @@ function Toa({ className }) {
   );
 }
 
-const PANDUAN = [
-  ["Pilih petarung", "Ketuk foto Player 1 atau Player 2, lalu pilih karakter. Bisa juga ketik namanya, atau pakai Acak."],
-  ["Lawan AI dan Versi", "Lawan AI membuat AI yang memilih lawanmu. Versi dipakai untuk menentukan wujud karakternya."],
-  ["Mulai battle", "Ketuk Start DB di menu bawah, lalu konfirmasi Mulai battle."],
-  ["Baca hasilnya", "Ada tab Pemenang, Statistik, Cerita, dan Protes. Kalau tidak setuju, ajukan Banding."],
-  ["Main online", "Buka Online, lalu pilih Cari lawan acak atau Buat room untuk mengajak teman."],
-  ["Room DB", "Tempat adu argumen. AI juri yang menilai debatnya."],
-];
+const PANDUAN = {
+  "Cara Main": [
+    ["🥊", "Pilih petarung", "Ketuk foto Player 1 atau Player 2, lalu pilih karakter. Bisa juga ketik namanya, atau pakai Acak."],
+    ["🤖", "Lawan AI & Versi", "Lawan AI membuat AI memilih lawanmu. Versi menentukan wujud karakternya."],
+    ["⚔️", "Mulai battle", "Ketuk Start DB di menu bawah, lalu konfirmasi Mulai battle."],
+    ["🏆", "Baca hasil", "Ada tab Pemenang, Statistik, Cerita, dan Protes. Kalau tidak setuju, ajukan Banding."],
+    ["🌐", "Main online", "Buka Online, lalu pilih Cari lawan acak, atau Buat room untuk mengajak teman."],
+    ["💬", "Room DB", "Buat room, kirim undangan, masing-masing pilih karakter, lalu debat bergantian 3 ronde. AI Juri menentukan pemenang."],
+    ["🔎", "Info & privat", "Di Room DB kamu bisa tanya AI soal karakter, dan memprivat info karaktermu dari lawan."],
+  ],
+  "Dasar DB": [
+    ["🧬", "Versi", "Sepakati dulu wujud karakternya. Goku Saiyan biasa beda jauh dengan Goku Ultra Instinct."],
+    ["📶", "Tier", "Tingkat daya hancur. Contoh skala VS Battles: 10 manusia, 7 kota, 5 planet, 3 galaksi, 2 alam semesta. Makin kecil angkanya, makin kuat."],
+    ["📜", "Feat", "Bukti aksi di cerita asli. Sebut arc, episode, atau chapternya. Tanpa feat, klaimmu lemah."],
+    ["🕳️", "Anti-feat", "Momen karakter terlihat lebih lemah dari klaimnya. Berguna untuk membantah."],
+    ["🔗", "Scaling", "Kalau A mengalahkan B, A bisa disetarakan dengan B. Pastikan B tidak sedang lemah atau menahan diri."],
+    ["🎭", "Outlier", "Feat yang jauh melenceng dari biasanya. Jangan dijadikan patokan utama."],
+    ["✨", "Hax", "Kemampuan yang melewati adu kekuatan: hentikan waktu, segel, ubah realitas. Cek juga apakah lawan kebal."],
+    ["⚡", "Speed equal", "Kecepatan dianggap sama supaya yang diadu teknik dan kekuatan. Sepakati sebelum mulai."],
+    ["🎯", "Win condition", "Cara nyata karaktermu menang: KO, bunuh, segel, atau buat menyerah. Jelaskan langkahnya."],
+    ["🚫", "NLF", "No Limit Fallacy: menganggap kemampuan tak punya batas hanya karena batasnya belum terlihat."],
+    ["🤝", "Etika", "Serang argumennya, bukan orangnya. Akui kalau feat lawan memang valid."],
+  ],
+  "PD": [
+    ["❓", "Apa itu PD", "Artinya tergantung obrolan: bisa Private Debate, Power Discussion, atau Power Level. Tanyakan dulu maksud lawan bicaramu."],
+    ["🔒", "Private Debate", "Adu argumen atau scaling yang santai dan tertutup, sering jadi latihan sebelum debat resmi."],
+    ["🗣️", "Power Discussion", "Ngobrolin feat, statistik, dan scaling karakter. Fokusnya bertukar info, tidak harus ada pemenang."],
+    ["💪", "Power Level", "Sebutan santai untuk tingkat kekuatan. Istilah yang lebih umum: AP (daya serang), durability, atau tier."],
+    ["⚖️", "Beda dengan DB", "DB mengadu dua karakter sampai ada pemenang. PD lebih longgar: latihan, diskusi, atau membandingkan kekuatan."],
+  ],
+};
+
+// kotak-kotak kecil; isinya baru tampil di satu kartu saat diketuk
+function CaraMain() {
+  const [bab, setBab] = useState("Cara Main");
+  const [pilih, setPilih] = useState(0);
+  const isi = PANDUAN[bab];
+  const [ikon, judul, teks] = isi[pilih];
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-3 gap-2">
+        {Object.keys(PANDUAN).map((b) => (
+          <button type="button" key={b} aria-pressed={bab === b} className={"judul rounded-full border-[3px] border-black py-1 text-lg transition-colors " + (bab === b ? "bg-red-600 text-white" : "bg-white")} onClick={() => { setBab(b); setPilih(0); }}>{b}</button>
+        ))}
+      </div>
+      <div key={bab + pilih} className="m-masuk min-h-36 rounded-2xl border-[3px] border-black bg-white p-3 shadow-[4px_4px_0_#111]" aria-live="polite">
+        <p className="judul text-2xl leading-tight">{ikon} {judul}</p>
+        <p className="mt-1 text-sm leading-relaxed">{teks}</p>
+        <p className="mt-2 text-right text-xs font-bold opacity-50">{pilih + 1}/{isi.length}</p>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {isi.map(([i, j], n) => (
+          <button type="button" key={j} aria-pressed={pilih === n} className={"flex flex-col items-center gap-1 rounded-xl border-2 border-black p-2 text-center text-xs font-bold leading-tight transition-transform active:scale-90 " + (pilih === n ? "bg-[#111] text-white" : "bg-white")} onClick={() => setPilih(n)}>
+            <span className="text-2xl">{i}</span>{j}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function Menu() {
   const [buka, setBuka] = useState(false);
@@ -326,15 +378,7 @@ export default function Menu() {
             </label>
           </>)}
 
-          {tab === "cara" && PANDUAN.map(([judul, isi], i) => (
-            <div key={judul} style={{ animationDelay: `${i * 80}ms` }} className="m-masuk flex gap-3 rounded-2xl border-[3px] border-black bg-white p-3 shadow-[4px_4px_0_#111]">
-              <span className="judul grid size-9 shrink-0 place-items-center rounded-full border-2 border-black bg-red-600 text-lg text-white">{i + 1}</span>
-              <div>
-                <p className="judul text-xl leading-tight">{judul}</p>
-                <p className="text-sm">{isi}</p>
-              </div>
-            </div>
-          ))}
+          {tab === "cara" && <CaraMain />}
 
           {tab === "umum" && (<>
             {data.admin && (<>
