@@ -255,6 +255,9 @@ export default function Menu() {
     } catch {}
   };
   const [ulang, setUlang] = useState(0);
+  const [tulisBaru, setTulisBaru] = useState(false);
+  const [semuaUmum, setSemuaUmum] = useState(false);
+  const [yakin, setYakin] = useState(null);
   const putarInfo = () => { setUlang((n) => n + 1); bunyiInfo(); };
   const pilih = (m) => { if (m.tab === "umum") bunyiInfo();
     if (m.tab === "atur") setBisu(baca("mute") === "1");
@@ -382,8 +385,11 @@ export default function Menu() {
 
           {tab === "umum" && (<>
             {data.admin && (<>
-              <textarea className="isian" rows={3} maxLength={500} placeholder="Tulis pengumuman" value={balas.umum ?? ""} onChange={(e) => setBalas({ ...balas, umum: e.target.value })} />
-              <button type="button" disabled={sibuk || !balas.umum?.trim()} className="tombol merah w-full" onClick={async () => { if (await panggil({ aksi: "umumkan", teks: balas.umum })) setBalas({ ...balas, umum: "" }); }}>Umumkan</button>
+              <button type="button" aria-expanded={tulisBaru} className={chip(false)} onClick={() => setTulisBaru(!tulisBaru)}>{tulisBaru ? "Tutup" : "✏️ Buat pengumuman"}</button>
+              {tulisBaru && (<>
+                <textarea className="isian" rows={3} maxLength={500} placeholder="Tulis pengumuman" value={balas.umum ?? ""} onChange={(e) => setBalas({ ...balas, umum: e.target.value })} />
+                <button type="button" disabled={sibuk || !balas.umum?.trim()} className="tombol merah w-full" onClick={async () => { if (await panggil({ aksi: "umumkan", teks: balas.umum })) { setBalas({ ...balas, umum: "" }); setTulisBaru(false); } }}>Umumkan</button>
+              </>)}
             </>)}
             {data.umum.length > 0 && (
               <div key={ulang} className="space-y-6">
@@ -391,16 +397,22 @@ export default function Menu() {
                   <Toa className="u-toa absolute left-12 top-7 size-24" />
                   <p className="u-judul judul absolute right-10 top-8 text-right text-4xl leading-none [text-shadow:4px_4px_0_#d0021b]">INFO<br />BARU!</p>
                 </div>
-                {data.umum.map((u) => (
-                  <div key={u.waktu} className="u-kartu mr-2 rounded-2xl border-[3px] border-black bg-white p-4 shadow-[6px_6px_0_#d0021b]">
+                {data.umum.slice(0, semuaUmum ? undefined : 2).map((u, i) => (
+                  <div key={u.waktu} className={(i === 0 ? "u-kartu" : "m-masuk") + " mr-2 rounded-2xl border-[3px] border-black bg-white p-4 shadow-[6px_6px_0_#d0021b]" + (i > 1 ? " text-sm" : "")}>
                     <div className="flex items-center justify-between">
                       <p className="judul text-xl text-red-600">Admin Zasky</p>
                       {u.waktu > batasBaru && <span className="rounded-full bg-red-600 px-2 text-xs font-black text-white">BARU</span>}
                     </div>
-                    <p className="whitespace-pre-wrap break-words text-lg">{u.teks}</p>
+                    <p className={"whitespace-pre-wrap break-words " + (i > 1 ? "text-sm" : "text-lg")}>{u.teks}</p>
                     <p className="pt-2 text-right text-xs opacity-70">{jam(u.waktu)}</p>
+                    {data.admin && (
+                      <button type="button" disabled={sibuk} className={chip(yakin === u.waktu)} onClick={async () => { if (yakin !== u.waktu) return setYakin(u.waktu); if (await panggil({ aksi: "hapusUmum", waktu: u.waktu })) setYakin(null); }}>{yakin === u.waktu ? "Ketuk lagi untuk hapus" : "🗑️ Hapus"}</button>
+                    )}
                   </div>
                 ))}
+                {data.umum.length > 2 && (
+                  <button type="button" className={chip(false) + " mx-auto block"} onClick={() => setSemuaUmum(!semuaUmum)}>{semuaUmum ? "Sembunyikan yang lama" : `Lihat yang lama (${data.umum.length - 2})`}</button>
+                )}
               </div>
             )}
             {!data.umum.length && <p className="p-6 text-center text-sm">Belum ada pengumuman.</p>}
