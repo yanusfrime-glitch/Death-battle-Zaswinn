@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Debat from "./Debat";
 
 const KATEGORI = {
-  Anime: ["Saitama", "Goku", "Vegeta", "Naruto Uzumaki", "Sasuke Uchiha", "Madara Uchiha", "Itachi Uchiha", "Monkey D. Luffy", "Roronoa Zoro", "Ichigo Kurosaki", "Sousuke Aizen", "Gojo Satoru", "Ryomen Sukuna", "Tanjiro Kamado", "Muzan Kibutsuji", "Levi Ackerman", "Eren Yeager", "Light Yagami", "Meliodas", "Asta", "Gon Freecss", "Killua Zoldyck", "Jotaro Kujo", "Dio Brando", "Boruto Uzumaki", "Kakashi Hatake", "Might Guy", "Pain", "Obito Uchiha", "Gohan", "Broly", "Frieza", "Sanji", "Portgas D. Ace", "Trafalgar Law", "Yuji Itadori", "Megumi Fushiguro", "Toji Fushiguro", "Zenitsu Agatsuma", "Yoriichi Tsugikuni", "Mikasa Ackerman", "Edward Elric", "Yusuke Urameshi", "Hisoka Morow", "Alucard", "Guts", "All Might", "Izuku Midoriya"],
+  Anime: ["Simon the Digger", "Anti-Spiral", "Saitama", "Goku", "Vegeta", "Naruto Uzumaki", "Sasuke Uchiha", "Madara Uchiha", "Itachi Uchiha", "Monkey D. Luffy", "Roronoa Zoro", "Ichigo Kurosaki", "Sousuke Aizen", "Gojo Satoru", "Ryomen Sukuna", "Tanjiro Kamado", "Muzan Kibutsuji", "Levi Ackerman", "Eren Yeager", "Light Yagami", "Meliodas", "Asta", "Gon Freecss", "Killua Zoldyck", "Jotaro Kujo", "Dio Brando", "Boruto Uzumaki", "Kakashi Hatake", "Might Guy", "Pain", "Obito Uchiha", "Gohan", "Broly", "Frieza", "Sanji", "Portgas D. Ace", "Trafalgar Law", "Yuji Itadori", "Megumi Fushiguro", "Toji Fushiguro", "Zenitsu Agatsuma", "Yoriichi Tsugikuni", "Mikasa Ackerman", "Edward Elric", "Yusuke Urameshi", "Hisoka Morow", "Alucard", "Guts", "All Might", "Izuku Midoriya"],
   "Novel/LN": ["Sung Jin-Woo", "Rimuru Tempest", "Anos Voldigoad", "Ainz Ooal Gown", "Kirito", "Subaru Natsuki", "Kazuma Satou", "Tatsuya Shiba", "Ayanokouji Kiyotaka", "Shinoa Hiiragi", "Asuna", "Accelerator", "Touma Kamijou", "Rudeus Greyrat", "Naofumi Iwatani", "Tanya Degurechaff", "Sora", "Diablo", "Veldora Tempest", "Albedo", "Shalltear Bloodfallen", "Emilia", "Megumin", "Yogiri Takatou"],
   Marvel: ["Thanos", "Hulk", "Thor", "Iron Man", "Spider-Man", "Doctor Strange", "Wolverine", "Deadpool", "Captain America", "Scarlet Witch", "Magneto", "Galactus", "Silver Surfer", "Loki", "Venom", "Carnage", "Black Panther", "Doctor Doom", "Phoenix", "Ghost Rider", "Daredevil", "Punisher", "Vision", "Ultron", "Sentry", "Odin"],
   DC: ["Superman", "Batman", "The Flash", "Wonder Woman", "Darkseid", "Green Lantern", "Shazam", "Aquaman", "Joker", "Doctor Manhattan", "Black Adam", "Martian Manhunter", "Cyborg", "Supergirl", "Doomsday", "Lex Luthor", "Zatanna", "John Constantine", "The Spectre", "Lobo", "Nightwing", "Reverse-Flash"],
@@ -79,6 +79,8 @@ const SERI = {
   "Jotaro Kujo": ["JoJo no Kimyou na Bouken: Stardust Crusaders", "joutarou|jotaro"],
   "Ainz Ooal Gown": ["Overlord", "ainz|momonga"],
   Kirito: ["Sword Art Online", "kirito|kazuto"],
+  "Simon the Digger": ["Tengen Toppa Gurren Lagann", "^simon"],
+  "Anti-Spiral": ["Tengen Toppa Gurren Lagann", "anti.?spiral"],
   Pain: ["Naruto: Shippuuden", "pain|nagato"],
   Sora: ["No Game No Life", "^sora"],
 };
@@ -298,6 +300,8 @@ function Roster({ aktif, onPilih }) {
 }
 
 const VERSI = {
+  "Simon the Digger": "Gurren Lagann|Arc-Gurren Lagann|Tengen Toppa Gurren Lagann|Super Tengen Toppa",
+  "Anti-Spiral": "Granzeboma|Super Granzeboma",
   "Boruto Uzumaki": "Genin|Karma|Two Blue Vortex",
   "Kakashi Hatake": "Part 1|Shippuden|Dua Mangekyou",
   "Might Guy": "Base|Gerbang ke-7|Gerbang ke-8",
