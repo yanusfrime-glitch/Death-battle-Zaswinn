@@ -10,7 +10,7 @@ export const viewport = { width: "device-width", initialScale: 1, viewportFit: "
 export default function Layout({ children }) {
   return (
     <html lang="id" className={`${display.variable} ${body.variable}`}>
-      <body>{children}<Menu /></body>
+      <body>{children}<script src="/tahunbaru.js" async /><Menu /></body>
     </html>
   );
 }
