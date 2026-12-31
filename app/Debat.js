@@ -27,6 +27,12 @@ const GAYA = `
 @media (prefers-reduced-motion:reduce){.gelombang,.gelombang::before,.gelombang::after{animation:none}}
 `;
 
+const MODE = [["cepat", "Cepat", "3 ronde · 2 jam"], ["normal", "Normal", "5 ronde · 5 jam"], ["panjang", "Panjang", "10 ronde · 7 jam"]];
+const sisaWaktu = (ms) => {
+  const m = Math.max(0, Math.ceil((ms - Date.now()) / 60000));
+  return `${Math.floor(m / 60)} jam ${m % 60} menit`;
+};
+
 export default function Debat({ pick, setPick, Roster }) {
   const [nama, setNama] = useState("");
   const [kode, setKode] = useState(() =>
@@ -73,6 +79,7 @@ export default function Debat({ pick, setPick, Roster }) {
   };
 
   const hasilRef = useRef(null);
+  const [mode, setMode] = useState("cepat");
   // begitu putusan keluar: hapus pesan "juri sedang menilai" dan geser ke hasil
   const adaPutusan = !!room?.putusan;
   useEffect(() => {
@@ -125,6 +132,7 @@ export default function Debat({ pick, setPick, Roster }) {
         nama: nama.trim(),
         char: pick.name.trim(),
         versi: pick.version?.trim() || "",
+        mode,
       });
       simpan({ kode: hasil.kode, token: hasil.token, host: hasil.host });
     });
@@ -203,6 +211,14 @@ export default function Debat({ pick, setPick, Roster }) {
           onChange={(e) => setPick({ ...pick, version: e.target.value })}
         />
         <Roster aktif={pick.name} onPilih={(n) => setPick({ name: n, version: "" })} />
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Pilih mode debat">
+          {MODE.map(([k, judul, ket]) => (
+            <button type="button" key={k} aria-pressed={mode === k} onClick={() => setMode(k)} className={"rounded-xl border-[3px] border-black p-2 text-center transition-transform active:scale-95 " + (mode === k ? "bg-red-600 text-white" : "bg-white text-black")}>
+              <span className="judul block text-lg">{judul}</span>
+              <span className="block text-[11px] font-bold leading-tight">{ket}</span>
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           className="tombol merah w-full"
@@ -285,6 +301,10 @@ export default function Debat({ pick, setPick, Roster }) {
           </div>
         )}
       </div>
+
+      {room?.berakhir && (
+        <p className="text-center text-sm font-bold">⏳ Room hangus dalam {sisaWaktu(room.berakhir)}</p>
+      )}
 
       {room && !room.putusan && (
         <div className="flex items-stretch gap-2">
@@ -377,7 +397,7 @@ export default function Debat({ pick, setPick, Roster }) {
           <textarea
             className="isian min-w-0 flex-1"
             rows={2}
-            maxLength={600}
+            maxLength={1500}
             placeholder="Giliranmu: argumen + feat"
             value={teks}
             onChange={(e) => setTeks(e.target.value)}

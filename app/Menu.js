@@ -58,7 +58,7 @@ const PANDUAN = {
     ["⚔️", "Mulai battle", "Ketuk Start DB di menu bawah, lalu konfirmasi Mulai battle."],
     ["🏆", "Baca hasil", "Ada tab Pemenang, Statistik, Cerita, dan Protes. Kalau tidak setuju, ajukan Banding."],
     ["🌐", "Main online", "Buka Online, lalu pilih Cari lawan acak, atau Buat room untuk mengajak teman."],
-    ["💬", "Room DB", "Buat room, kirim undangan, masing-masing pilih karakter, lalu debat bergantian 3 ronde. AI Juri menentukan pemenang."],
+    ["💬", "Room DB", "Buat room, kirim undangan, masing-masing pilih karakter, lalu debat bergantian 3, 5, atau 10 ronde sesuai mode. AI Juri menentukan pemenang."],
     ["🔎", "Info & privat", "Di Room DB kamu bisa tanya AI soal karakter, dan memprivat info karaktermu dari lawan."],
   ],
   "Dasar DB": [
