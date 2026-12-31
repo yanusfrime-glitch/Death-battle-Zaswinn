@@ -7,8 +7,11 @@ const redisUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_U
 const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 const redis = redisUrl && redisToken ? new Redis({ url: redisUrl, token: redisToken }) : null;
 
-const TTL = 60 * 60 * 2;
-const MAX_TURNS = 6; // 3 argumen per pemain
+// ronde = argumen per pemain, jam = lama room aktif sejak dibuat
+const MODE = { cepat: { ronde: 3, jam: 2 }, normal: { ronde: 5, jam: 5 }, panjang: { ronde: 10, jam: 7 } };
+const batas = (room) => room.aturan?.totalTurns || 6;
+const berakhir = (room) => room.berakhir || room.createdAt + 2 * 3600 * 1000;
+const sisaDetik = (room) => Math.max(60, Math.ceil((berakhir(room) - Date.now()) / 1000));
 const clean = (v, max = 200) => String(v ?? "").replace(/[\r\n]/g, " ").trim().slice(0, max);
 const fail = (error, status = 400) => Response.json({ error }, { status });
 const key = (code) => `deathbattle:debat:${clean(code, 6).toUpperCase()}`;
@@ -30,7 +33,7 @@ async function load(code) {
   return parse(raw);
 }
 async function save(room) {
-  await redis.set(key(room.kode), room, { ex: TTL });
+  await redis.set(key(room.kode), room, { ex: sisaDetik(room) }); // waktu tidak diperpanjang
 }
 function publicRoom(room, token) {
   const saya = room.p1.token === token ? "p1" : room.p2?.token === token ? "p2" : null;
@@ -41,8 +44,9 @@ function publicRoom(room, token) {
     p1: { nama: room.p1.nama, char: room.p1.char, versi: room.p1.versi },
     p2: room.p2 ? { nama: room.p2.nama, char: room.p2.char, versi: room.p2.versi } : null,
     pesan: room.pesan,
-    total: MAX_TURNS,
-    giliran: room.pesan.length < MAX_TURNS ? (room.pesan.length % 2 === 0 ? "p1" : "p2") : null,
+    total: batas(room),
+    berakhir: berakhir(room),
+    giliran: room.pesan.length < batas(room) ? (room.pesan.length % 2 === 0 ? "p1" : "p2") : null,
     saya,
     privat: { p1: false, p2: false },
     putusan: room.putusan || null,
@@ -60,14 +64,16 @@ export async function POST(req) {
       const nama = clean(b.nama, 20) || "Anonim";
       const pick = normalizePick(b.char, b.versi);
       if (!pick.char) return fail("Masukkan atau pilih karakter dulu.");
+      const mode = MODE[b.mode] || MODE.cepat;
+      const TTL = mode.jam * 3600;
       let kode, room;
       for (let attempt = 0; attempt < 5; attempt++) {
         kode = crypto.randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase();
         room = {
           kode, status: "waiting",
           p1: { nama, ...pick, token: crypto.randomUUID() },
-          p2: null, pesan: [], putusan: null, aturan: { speedEqual: false, totalTurns: MAX_TURNS },
-          createdAt: Date.now(),
+          p2: null, pesan: [], putusan: null, aturan: { speedEqual: false, totalTurns: mode.ronde * 2 },
+          createdAt: Date.now(), berakhir: Date.now() + TTL * 1000,
         };
         const created = await redis.set(key(kode), room, { nx: true, ex: TTL });
         if (created) break;
@@ -86,7 +92,7 @@ export async function POST(req) {
       if (!room) return fail("Room tidak ditemukan atau sudah kedaluwarsa.", 404);
       if (room.p2) return fail("Room sudah penuh.");
       if (room.status !== "waiting") return fail("Room sudah dimulai.");
-      if (!(await redis.set(`${key(kode)}:kursi`, 1, { nx: true, ex: TTL }))) return fail("Room sudah penuh.");
+      if (!(await redis.set(`${key(kode)}:kursi`, 1, { nx: true, ex: sisaDetik(room) }))) return fail("Room sudah penuh.");
       room.p2 = { nama, ...pick, token: crypto.randomUUID() };
       room.status = "debating";
       await save(room);
@@ -126,7 +132,7 @@ export async function POST(req) {
 
       // Batas: 10 pertanyaan per pemain, 150 per hari untuk semua room
       const hitung = async (k, detik) => { const n = await redis.incr(k); if (n === 1) await redis.expire(k, detik); return n; };
-      if ((await hitung(`${key(kode)}:tanya:${data.saya}`, TTL)) > 10) return fail("Jatah tanyamu di room ini habis (10x).", 429);
+      if ((await hitung(`${key(kode)}:tanya:${data.saya}`, sisaDetik(room))) > 10) return fail("Jatah tanyamu di room ini habis (10x).", 429);
       if ((await hitung(`deathbattle:tanya:${new Date().toISOString().slice(0, 10)}`, 86400)) > 150) return fail("Kuota tanya hari ini habis.", 429);
 
       const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
@@ -148,25 +154,25 @@ export async function POST(req) {
       const room = validCode(kode) ? await load(kode) : null;
       const data = room && publicRoom(room, clean(b.token, 100));
       if (!data) return fail("Room atau token tidak cocok.", 403);
-      await redis.set(`${key(kode)}:privat:${data.saya}`, b.nilai ? 1 : 0, { ex: TTL });
+      await redis.set(`${key(kode)}:privat:${data.saya}`, b.nilai ? 1 : 0, { ex: sisaDetik(room) });
       return Response.json({ ok: true });
     }
 
     if (aksi === "kirim") {
       const kode = clean(b.kode, 6).toUpperCase();
       const token = clean(b.token, 100);
-      const teks = clean(b.teks, 600);
+      const teks = clean(b.teks, 1500);
       if (!teks) return fail("Argumen tidak boleh kosong.");
       const room = await load(kode);
       if (!room) return fail("Room tidak ditemukan atau sudah kedaluwarsa.", 404);
       if (!room.p2 || room.status !== "debating") return fail("Lawan belum bergabung.");
-      if (room.putusan || room.pesan.length >= MAX_TURNS) return fail("Debat sudah selesai.");
+      if (room.putusan || room.pesan.length >= batas(room)) return fail("Debat sudah selesai.");
       const side = room.p1.token === token ? "p1" : room.p2.token === token ? "p2" : null;
       if (!side) return fail("Token room tidak cocok.", 403);
       const giliran = room.pesan.length % 2 === 0 ? "p1" : "p2";
       if (side !== giliran) return fail("Belum giliranmu. Tunggu lawan menyampaikan argumen.", 409);
       room.pesan.push({ dari: side, teks, waktu: Date.now() });
-      if (room.pesan.length >= MAX_TURNS) room.status = "ready_judge";
+      if (room.pesan.length >= batas(room)) room.status = "ready_judge";
       await save(room);
       return Response.json({ ok: true, room: publicRoom(room, token) });
     }
@@ -178,11 +184,11 @@ export async function POST(req) {
       if (!room) return fail("Room tidak ditemukan atau sudah kedaluwarsa.", 404);
       if (![room.p1.token, room.p2?.token].includes(token)) return fail("Token room tidak cocok.", 403);
       if (room.putusan) return Response.json({ putusan: room.putusan });
-      if (!room.p2 || room.pesan.length < MAX_TURNS) return fail("Debat belum selesai. Kedua pemain harus mengirim 3 argumen.", 409);
+      if (!room.p2 || room.pesan.length < batas(room)) return fail(`Debat belum selesai. Tiap pemain harus mengirim ${batas(room) / 2} argumen.`, 409);
       if (!process.env.GEMINI_API_KEY) return fail("GEMINI_API_KEY belum diisi.", 500);
 
       const lockKey = `${key(kode)}:judge-lock`;
-      const locked = await redis.set(lockKey, token, { nx: true, ex: 90 });
+      const locked = await redis.set(lockKey, token, { nx: true, ex: 120 });
       if (!locked) {
         const latest = await load(kode);
         if (latest?.putusan) return Response.json({ putusan: latest.putusan });
