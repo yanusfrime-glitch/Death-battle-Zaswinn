@@ -3,9 +3,12 @@ import { useEffect, useState } from "react";
 
 const gelar = (p) => (p >= 25 ? "Legenda" : p >= 10 ? "Petarung" : p >= 3 ? "Pendatang" : "Baru mampir");
 
+// hasil terakhir disimpan, jadi papan langsung tampil sambil diperbarui
+let simpanan = null;
+
 // diam: cuma mencatat kehadiran, tanpa tampilan
 export default function Peringkat({ sandi = "", diam = false }) {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(simpanan);
   const [nama, setNama] = useState("");
   const [info, setInfo] = useState("");
 
@@ -15,7 +18,7 @@ export default function Peringkat({ sandi = "", diam = false }) {
       if (!saya) localStorage.setItem("menu-saya", (saya = crypto.randomUUID()));
       const res = await fetch("/api/peringkat", { method: "POST", body: JSON.stringify({ saya, sandi, ...isi }) });
       const d = await res.json();
-      if (res.ok) { setData(d); setInfo(""); } else setInfo(d.error);
+      if (res.ok) { simpanan = { ...d, admin: false }; setData(d); setInfo(""); } else setInfo(d.error);
     } catch { setInfo("Gagal terhubung."); }
   };
   useEffect(() => { panggil(); }, [sandi]);
@@ -25,6 +28,7 @@ export default function Peringkat({ sandi = "", diam = false }) {
     <div className="space-y-2">
       <p className="text-center text-sm font-bold">Top 10 bulan ini. 1 poin tiap hari kamu mampir.</p>
       {info && <p role="alert" className="text-center text-sm font-bold text-red-700">{info}</p>}
+      {!data && !info && <p role="status" className="animate-pulse p-4 text-center font-bold">Memuat papan...</p>}
       {data?.top.map((p, i) => (
         <div key={i} className={"flex items-center gap-2 rounded-2xl border-[3px] border-black p-2 " + (p.aku ? "bg-yellow-200" : "bg-white")}>
           <span className="judul w-8 text-center text-xl">{["🥇", "🥈", "🥉"][i] || i + 1}</span>
