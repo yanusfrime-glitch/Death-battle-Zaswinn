@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
+import { beriExp } from "../exp";
 
 const url =
   process.env.UPSTASH_REDIS_REST_URL ||
@@ -210,6 +211,9 @@ Balas hanya JSON valid berbahasa Indonesia dengan struktur dan key persis beriku
 
     data.suggestions =
       grounding?.searchEntryPoint?.renderedContent ?? "";
+
+    // gagal mencatat EXP tidak boleh menggagalkan battle
+    await beriExp(redis, b.saya).catch(console.error);
 
     return Response.json(data);
   } catch (e) {
