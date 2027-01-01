@@ -110,3 +110,13 @@ body::before { content: ""; position: fixed; inset: -20vh 0; z-index: -1; backgr
 .gelombang .depan { fill: #fff; stroke: #111; stroke-width: 3px; }
 @keyframes kotak-ombak { to { transform: translateX(-100px); } }
 .ringan .gelombang path { animation: none; }
+
+/* goyangan lembut kartu usulan */
+.goyang { animation: goyang 5s ease-in-out infinite; }
+@keyframes goyang { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: 0 -3px; rotate: .4deg; } 75% { translate: 0 3px; rotate: -.4deg; } }
+.riak { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; border-radius: 0 0 12px 12px; pointer-events: none; opacity: .25;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='10'%3E%3Cpath d='M0 5Q15 0 30 5T60 5V10H0Z' fill='%23dc2626'/%3E%3C/svg%3E") repeat-x; animation: riak 4s linear infinite; }
+@keyframes riak { to { background-position-x: 60px; } }
+@keyframes angka { 50% { translate: 0 -2px; } }
+.angka-goyang { animation: angka 2s ease-in-out infinite; }
+.ringan .goyang, .ringan .riak, .ringan .angka-goyang { animation: none; }

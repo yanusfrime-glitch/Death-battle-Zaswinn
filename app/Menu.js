@@ -368,16 +368,17 @@ export default function Menu() {
           </>)}
 
           {tab === "request" && (<>
-            <div className="grid grid-cols-4 overflow-hidden rounded-2xl border-[3px] border-black bg-white shadow-[4px_4px_0_#111]">
+            <div className="grid grid-cols-4 overflow-hidden rounded-xl border-2 border-black bg-white shadow-[2px_2px_0_#111] shrink-0">
               {[["semua", "Semua"], ["tunggu", "Menunggu"], ["masuk", "Masuk"], ["belum", "Belum"]].map(([k, label], n) => (
-                <button key={k} type="button" aria-pressed={saring === k} onClick={() => setSaring(k)} className={"flex flex-col items-center py-2 active:scale-95 " + (n ? "border-l-[3px] border-black " : "") + (saring === k ? "bg-red-600 text-white" : "text-black")}>
-                  <span className="judul text-2xl leading-none">{k === "semua" ? usulan.length : usulan.filter((p) => statusUsul(p) === k).length}</span>
-                  <span className="text-[11px] font-bold">{label}</span>
+                <button key={k} type="button" aria-pressed={saring === k} onClick={() => setSaring(k)} className={"flex flex-col items-center py-1 transition-colors duration-300 active:scale-95 " + (n ? "border-l-2 border-black " : "") + (saring === k ? "bg-red-600 text-white" : "text-black")}>
+                  <span className={"judul text-lg leading-none " + (saring === k ? "angka-goyang" : "")}>{k === "semua" ? usulan.length : usulan.filter((p) => statusUsul(p) === k).length}</span>
+                  <span className="text-[10px] font-bold">{label}</span>
                 </button>
               ))}
             </div>
             {usulan.filter((p) => saring === "semua" || statusUsul(p) === saring).map((p, i) => (
-              <div key={p.id} style={{ animationDelay: `${Math.min(i, 8) * 60}ms`, borderLeftWidth: 10, borderLeftColor: WARNA[statusUsul(p)] }} className="m-masuk relative flex items-center gap-2 rounded-2xl border-[3px] border-black bg-white p-3 shadow-[4px_4px_0_#111]">
+              <div key={p.id} className="goyang shrink-0" style={{ animationDelay: `${(i % 4) * -1.2}s` }}>
+              <div style={{ animationDelay: `${Math.min(i, 8) * 60}ms`, borderLeftWidth: 10, borderLeftColor: WARNA[statusUsul(p)] }} className="m-masuk relative flex items-center gap-2 rounded-2xl border-[3px] border-black bg-white p-3 shadow-[4px_4px_0_#111]">
                 {statusUsul(p) === "masuk" && <span className="judul pointer-events-none absolute -top-3 right-2 rotate-6 border-[3px] border-green-700 bg-white px-2 text-green-700">SUDAH MASUK!</span>}
                 <div className="min-w-0 flex-1">
                   <p className="judul break-words text-xl leading-tight">{p.teks}</p>
@@ -394,6 +395,8 @@ export default function Menu() {
                 </div>
                 <button type="button" disabled={sibuk} className={chip(false) + " shrink-0 active:scale-90"} onClick={() => panggil({ aksi: "setuju", id: p.id })}>👍 {p.setuju}</button>
                 {data.admin && <button type="button" aria-label="Hapus usulan" disabled={sibuk} className={chip(false)} onClick={() => panggil({ aksi: "hapus", id: p.id })}>🗑️</button>}
+                <span aria-hidden="true" className="riak" />
+              </div>
               </div>
             ))}
             {!usulan.length && <p className="p-6 text-center">{sibuk ? "Memuat..." : "Belum ada usulan. Usulkan jagoanmu!"}</p>}
