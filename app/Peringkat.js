@@ -26,7 +26,8 @@ export default function Peringkat({ sandi = "", diam = false }) {
 
   return (
     <div className="space-y-2">
-      <p className="text-center text-sm font-bold">Top 10 bulan ini. Mampir = 1 poin per hari. Battle = 20 EXP, tiap 100 EXP = 1 poin (maks 10 battle per hari).</p>
+      <p className="text-center text-sm font-bold">Top 10 bulan ini. Mampir = 1 poin per hari. Battle = 15 EXP (20 kalau sesuai misi), tiap 100 EXP = 1 poin (maks 10 battle per hari).</p>
+      {data?.misi && <p className="rounded-2xl border-[3px] border-black bg-yellow-200 p-2 text-center text-sm font-bold">🎯 Misi hari ini: adu 2 karakter {data.misi}</p>}
       {info && <p role="alert" className="text-center text-sm font-bold text-red-700">{info}</p>}
       {!data && !info && <p role="status" className="animate-pulse p-4 text-center font-bold">Memuat papan...</p>}
       {data?.top.map((p, i) => (
