@@ -38,7 +38,7 @@ export async function POST(req) {
       // simpan maksimal 200 pesan terbaru
       const ids = (await redis.hkeys(PESAN)).sort();
       if (ids.length > 200) await redis.hdel(PESAN, ...ids.slice(0, ids.length - 200));
-    } else if (b.aksi === "setuju" || b.aksi === "balas" || b.aksi === "hapus") {
+    } else if (b.aksi === "setuju" || b.aksi === "balas" || b.aksi === "hapus" || b.aksi === "status") {
       const p = await redis.hget(PESAN, bersih(b.id, 40));
       if (!p) return gagal("Pesan sudah tidak ada.", 404);
       if (b.aksi === "setuju") {
@@ -46,6 +46,7 @@ export async function POST(req) {
         const k = `menu:setuju:${p.id}`;
         if (!(await redis.sadd(k, ip))) await redis.srem(k, ip);
       } else if (!admin) return gagal("Khusus admin.", 403);
+      else if (b.aksi === "status") await redis.hset(PESAN, { [p.id]: { ...p, status: ["tunggu", "masuk", "belum"].includes(b.status) ? b.status : "tunggu" } });
       else if (b.aksi === "balas") await redis.hset(PESAN, { [p.id]: { ...p, balasan: bersih(b.teks, 500), waktuBalas: Date.now() } });
       else await redis.hdel(PESAN, p.id);
     } else if (b.aksi === "hapusUmum") {
