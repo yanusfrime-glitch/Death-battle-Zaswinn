@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { ROSTER } from "./roster";
 
 const GAYA = `main header{position:relative;padding-left:4.5rem}
 .m-tombol{transition:scale .12s}
@@ -112,7 +113,14 @@ function CaraMain() {
   );
 }
 
+const STATUS = { tunggu: "⏳ Menunggu", masuk: "✓ Sudah masuk", belum: "✕ Belum bisa" };
+const polos = (t) => String(t).toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z0-9]/g, "");
+const NAMA = new Set(ROSTER.map(polos));
+// tanda dari admin menang; kalau belum ditandai, cocokkan dengan daftar karakter
+const statusUsul = (p) => p.status || (NAMA.has(polos(p.teks)) ? "masuk" : "tunggu");
+
 export default function Menu() {
+  const [saring, setSaring] = useState("semua");
   const [buka, setBuka] = useState(false);
   const [tab, setTab] = useState("chat");
   const [data, setData] = useState({ pesan: [], umum: [], admin: false });
@@ -359,11 +367,22 @@ export default function Menu() {
           </>)}
 
           {tab === "request" && (<>
-            {usulan.map((p, i) => (
+            <div className="flex flex-wrap gap-2">
+              {Object.entries({ semua: "Semua", ...STATUS }).map(([k, label]) => (
+                <button key={k} type="button" aria-pressed={saring === k} className={chip(saring === k)} onClick={() => setSaring(k)}>{label}</button>
+              ))}
+            </div>
+            {usulan.filter((p) => saring === "semua" || statusUsul(p) === saring).map((p, i) => (
               <div key={p.id} style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }} className="m-masuk flex items-center gap-2 rounded-2xl border-[3px] border-black bg-white p-3 shadow-[4px_4px_0_#111]">
                 <div className="min-w-0 flex-1">
                   <p className="judul break-words text-xl leading-tight">{p.teks}</p>
                   <p className="text-xs opacity-70">usul {p.nama}</p>
+                  <p className={"text-sm font-bold " + { masuk: "text-green-700", belum: "text-red-700", tunggu: "text-gray-600" }[statusUsul(p)]}>{STATUS[statusUsul(p)]}</p>
+                  {data.admin && (
+                    <select aria-label="Ubah status" disabled={sibuk} className="isian mt-1 text-sm" value={statusUsul(p)} onChange={(e) => panggil({ aksi: "status", id: p.id, status: e.target.value })}>
+                      {Object.entries(STATUS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+                    </select>
+                  )}
                 </div>
                 <button type="button" disabled={sibuk} className={chip(false) + " shrink-0 active:scale-90"} onClick={() => panggil({ aksi: "setuju", id: p.id })}>👍 {p.setuju}</button>
                 {data.admin && <button type="button" aria-label="Hapus usulan" disabled={sibuk} className={chip(false)} onClick={() => panggil({ aksi: "hapus", id: p.id })}>🗑️</button>}
