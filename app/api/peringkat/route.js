@@ -19,7 +19,8 @@ export async function POST(req) {
     // IP dan token cuma disimpan dalam bentuk hash
     const ip = kode((process.env.ADMIN_PASSWORD || "") + (req.headers.get("x-real-ip") || "anon"));
     const id = kode(saya);
-    if ((await hitung(`rank:laju:${ip}`, 60)) > 30) return gagal("Pelan-pelan dulu.", 429);
+    const [laju, namaLama] = await Promise.all([hitung(`rank:laju:${ip}`, 60), redis.hget(NAMA, id)]);
+    if (laju > 30) return gagal("Pelan-pelan dulu.", 429);
 
     const wib = new Date(Date.now() + 7 * 3600e3).toISOString();
     const hari = wib.slice(0, 10), bulan = wib.slice(0, 7);
@@ -34,7 +35,7 @@ export async function POST(req) {
       if (!admin) { await hitung(salah, 900); return gagal("Password admin salah.", 403); }
     }
 
-    let nama = await redis.hget(NAMA, id);
+    let nama = namaLama;
     if (b.aksi === "ikut" && !nama) {
       const baru = String(b.nama ?? "").trim().replace(/\s+/g, " ");
       if (!/^[A-Za-z0-9 _.-]{2,20}$/.test(baru)) return gagal("Nama 2-20 huruf atau angka.");
@@ -63,15 +64,17 @@ export async function POST(req) {
       await redis.expire(POIN, 100 * 86400);
     }
 
-    const mentah = await redis.zrange(POIN, 0, 9, { rev: true, withScores: true });
-    const top = [];
-    for (let i = 0; i < mentah.length; i += 2) {
-      const pid = String(mentah[i]);
-      const n = await redis.hget(NAMA, pid);
-      if (n) top.push({ nama: String(n), poin: Number(mentah[i + 1]), aku: pid === id, ...(admin && { id: pid }) });
-    }
-    const urut = nama ? await redis.zrevrank(POIN, id) : null;
-    const saku = nama ? { nama: String(nama), poin: Number(await redis.zscore(POIN, id)) || 0, urut: urut == null ? null : urut + 1 } : null;
+    // permintaan yang bersamaan digabung jadi satu perjalanan ke database
+    const [mentah, urut, skor] = await Promise.all([
+      redis.zrange(POIN, 0, 9, { rev: true, withScores: true }),
+      nama ? redis.zrevrank(POIN, id) : null,
+      nama ? redis.zscore(POIN, id) : null,
+    ]);
+    const daftar = [];
+    for (let i = 0; i < mentah.length; i += 2) daftar.push([String(mentah[i]), Number(mentah[i + 1])]);
+    const namanya = await Promise.all(daftar.map(([pid]) => redis.hget(NAMA, pid)));
+    const top = daftar.flatMap(([pid, poin], i) => (namanya[i] ? [{ nama: String(namanya[i]), poin, aku: pid === id, ...(admin && { id: pid }) }] : []));
+    const saku = nama ? { nama: String(nama), poin: Number(skor) || 0, urut: urut == null ? null : urut + 1 } : null;
     return Response.json({ top, saya: saku, admin });
   } catch (e) {
     console.error(e);
