@@ -368,9 +368,12 @@ export default function Menu() {
           </>)}
 
           {tab === "request" && (<>
-            <div className="flex flex-wrap gap-2">
-              {Object.entries({ semua: "Semua", ...STATUS }).map(([k, label]) => (
-                <button key={k} type="button" aria-pressed={saring === k} className={chip(saring === k)} onClick={() => setSaring(k)}>{label}{k !== "semua" && ` ${usulan.filter((p) => statusUsul(p) === k).length}`}</button>
+            <div className="grid grid-cols-4 overflow-hidden rounded-2xl border-[3px] border-black bg-white shadow-[4px_4px_0_#111]">
+              {[["semua", "Semua"], ["tunggu", "Menunggu"], ["masuk", "Masuk"], ["belum", "Belum"]].map(([k, label], n) => (
+                <button key={k} type="button" aria-pressed={saring === k} onClick={() => setSaring(k)} className={"flex flex-col items-center py-2 active:scale-95 " + (n ? "border-l-[3px] border-black " : "") + (saring === k ? "bg-red-600 text-white" : "text-black")}>
+                  <span className="judul text-2xl leading-none">{k === "semua" ? usulan.length : usulan.filter((p) => statusUsul(p) === k).length}</span>
+                  <span className="text-[11px] font-bold">{label}</span>
+                </button>
               ))}
             </div>
             {usulan.filter((p) => saring === "semua" || statusUsul(p) === saring).map((p, i) => (
@@ -462,12 +465,16 @@ export default function Menu() {
         </div>}
 
         {!lihatDaftar && tab === "request" && (
-          <form className="space-y-2 border-t-4 border-black bg-white p-2" onSubmit={async (e) => {
+          <form className="relative space-y-2 bg-white p-2" onSubmit={async (e) => {
             e.preventDefault();
             if (sibuk || usul.trim().length < 2) return;
             tulis("menu-nama", form.nama);
             if (await panggil({ aksi: "kirim", nama: form.nama, teks: usul, jenis: "Karakter", privat: false })) setUsul("");
           }}>
+            <svg aria-hidden="true" viewBox="0 0 200 20" preserveAspectRatio="none" className="gelombang">
+              <path className="belakang" d="M0 10 Q25 -2 50 10 T100 10 T150 10 T200 10 T250 10 T300 10 V20 H0 Z" />
+              <path className="depan" d="M0 12 Q25 4 50 12 T100 12 T150 12 T200 12 T250 12 T300 12 V20 H0 Z" />
+            </svg>
             <input aria-label="Nama" className="w-full border-b-2 border-black bg-transparent px-1 text-sm outline-none" placeholder="Namamu" maxLength={20} value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} />
             <div className="flex gap-2">
               <input className="isian min-w-0 flex-1" maxLength={80} placeholder="Nama karakter (dan asalnya)" value={usul} onChange={(e) => setUsul(e.target.value)} />
