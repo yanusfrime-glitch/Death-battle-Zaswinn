@@ -1,16 +1,16 @@
 import "./globals.css";
 import Menu from "./Menu";
-import { Bangers, Comic_Neue } from "next/font/google";
+import Peringkat from "./Peringkat";
 
-const display = Bangers({ subsets: ["latin"], weight: "400", variable: "--f-display" });
-const body = Comic_Neue({ subsets: ["latin"], weight: ["400", "700"], variable: "--f-body" });
+const display = ({className:"",variable:""});
+const body = ({className:"",variable:""});
 export const metadata = { title: "AI Death Battle Simulator" };
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function Layout({ children }) {
   return (
     <html lang="id" className={`${display.variable} ${body.variable}`}>
-      <body>{children}<script src="/tahunbaru.js" async /><Menu /></body>
+      <body>{children}<script src="/tahunbaru.js" async /><Menu /><Peringkat diam /></body>
     </html>
   );
 }

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ROSTER } from "./roster";
+import Peringkat from "./Peringkat";
 
 const GAYA = `main header{position:relative;padding-left:4.5rem}
 .m-tombol{transition:scale .12s}
@@ -243,6 +244,7 @@ export default function Menu() {
     { ikon: "📢", label: "Pengumuman", tab: "umum", n: belum("umum") },
     { ikon: "📜", label: "Riwayat Battle", tab: "riwayat" },
     { ikon: "➕", label: "Request Karakter", tab: "request" },
+    { ikon: "🏆", label: "Papan Peringkat", tab: "peringkat" },
     { ikon: "⚙️", label: "Pengaturan", tab: "atur" },
     { ikon: "❓", label: "Cara Main", tab: "cara" },
     ...(pintu || data.admin ? [{ ikon: "🔑", label: "Admin", tab: "admin" }] : []),
@@ -366,6 +368,8 @@ export default function Menu() {
             })}
             {!riwayat.length && <p className="p-6 text-center">Belum ada battle. Mainkan satu dulu di Arena!</p>}
           </>)}
+
+          {tab === "peringkat" && <Peringkat sandi={data.admin ? sandi : ""} />}
 
           {tab === "request" && (<>
             <div className="grid grid-cols-4 overflow-hidden rounded-xl border-2 border-black bg-white shadow-[2px_2px_0_#111] shrink-0">
