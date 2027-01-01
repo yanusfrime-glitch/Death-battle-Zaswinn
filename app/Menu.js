@@ -115,7 +115,8 @@ function CaraMain() {
 
 const STATUS = { tunggu: "⏳ Menunggu", masuk: "✓ Sudah masuk", belum: "✕ Belum bisa" };
 const polos = (t) => String(t).toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z0-9]/g, "");
-const NAMA = new Set(ROSTER.map(polos));
+const NAMA = new Map(ROSTER.map((n) => [polos(n), n]));
+const WARNA = { tunggu: "#9ca3af", masuk: "#15803d", belum: "#b91c1c" };
 // tanda dari admin menang; kalau belum ditandai, cocokkan dengan daftar karakter
 const statusUsul = (p) => p.status || (NAMA.has(polos(p.teks)) ? "masuk" : "tunggu");
 
@@ -369,15 +370,19 @@ export default function Menu() {
           {tab === "request" && (<>
             <div className="flex flex-wrap gap-2">
               {Object.entries({ semua: "Semua", ...STATUS }).map(([k, label]) => (
-                <button key={k} type="button" aria-pressed={saring === k} className={chip(saring === k)} onClick={() => setSaring(k)}>{label}</button>
+                <button key={k} type="button" aria-pressed={saring === k} className={chip(saring === k)} onClick={() => setSaring(k)}>{label}{k !== "semua" && ` ${usulan.filter((p) => statusUsul(p) === k).length}`}</button>
               ))}
             </div>
             {usulan.filter((p) => saring === "semua" || statusUsul(p) === saring).map((p, i) => (
-              <div key={p.id} style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }} className="m-masuk flex items-center gap-2 rounded-2xl border-[3px] border-black bg-white p-3 shadow-[4px_4px_0_#111]">
+              <div key={p.id} style={{ animationDelay: `${Math.min(i, 8) * 60}ms`, borderLeftWidth: 10, borderLeftColor: WARNA[statusUsul(p)] }} className="m-masuk relative flex items-center gap-2 rounded-2xl border-[3px] border-black bg-white p-3 shadow-[4px_4px_0_#111]">
+                {statusUsul(p) === "masuk" && <span className="judul pointer-events-none absolute -top-3 right-2 rotate-6 border-[3px] border-green-700 bg-white px-2 text-green-700">SUDAH MASUK!</span>}
                 <div className="min-w-0 flex-1">
                   <p className="judul break-words text-xl leading-tight">{p.teks}</p>
                   <p className="text-xs opacity-70">usul {p.nama}</p>
-                  <p className={"text-sm font-bold " + { masuk: "text-green-700", belum: "text-red-700", tunggu: "text-gray-600" }[statusUsul(p)]}>{STATUS[statusUsul(p)]}</p>
+                  {!data.admin && <p className={"text-sm font-bold " + { masuk: "text-green-700", belum: "text-red-700", tunggu: "text-gray-600" }[statusUsul(p)]}>{STATUS[statusUsul(p)]}</p>}
+                  {p.catatan && <p className="text-sm">📝 {p.catatan}</p>}
+                  {data.admin && <button type="button" disabled={sibuk} className={chip(false) + " mt-1 mr-1"} onClick={() => { const t = window.prompt("Catatan admin (kosongkan buat hapus)", p.catatan || ""); if (t !== null) panggil({ aksi: "catatan", id: p.id, teks: t }); }}>📝 Catatan</button>}
+                  {statusUsul(p) === "masuk" && NAMA.has(polos(p.teks)) && <button type="button" className={chip(false) + " mt-1"} onClick={() => { setBuka(false); window.dispatchEvent(new CustomEvent("lihat-karakter", { detail: NAMA.get(polos(p.teks)) })); }}>Lihat karakter</button>}
                   {data.admin && (
                     <select aria-label="Ubah status" disabled={sibuk} className="isian mt-1 text-sm" value={statusUsul(p)} onChange={(e) => panggil({ aksi: "status", id: p.id, status: e.target.value })}>
                       {Object.entries(STATUS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}

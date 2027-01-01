@@ -268,11 +268,17 @@ const panggilRoom = async (body) => {
 function Roster({ aktif, onPilih }) {
   const [kat, setKat] = useState("Anime");
   const [cari, setCari] = useState("");
+  const kotak = useRef(null);
+  useEffect(() => {
+    const lihat = (e) => { setCari(e.detail); kotak.current?.scrollIntoView({ behavior: "smooth", block: "center" }); };
+    window.addEventListener("lihat-karakter", lihat);
+    return () => window.removeEventListener("lihat-karakter", lihat);
+  }, []);
   const q = cari.trim().toLowerCase();
   const daftar = q ? ROSTER.filter((n) => n.toLowerCase().includes(q)) : KATEGORI[kat];
   return (
     <div className="space-y-2">
-      <input className="isian" type="search" aria-label="Cari karakter" placeholder={`Cari dari ${ROSTER.length} karakter...`} value={cari} onChange={(e) => { setCari(e.target.value); }} />
+      <input ref={kotak} className="isian" type="search" aria-label="Cari karakter" placeholder={`Cari dari ${ROSTER.length} karakter...`} value={cari} onChange={(e) => { setCari(e.target.value); }} />
       <div className="flex gap-2 overflow-x-auto pb-2">
         {Object.keys(KATEGORI).map((k) => (
           <button type="button" key={k} aria-pressed={!q && kat === k} onClick={() => { setKat(k); setCari(""); }} className={"tombol shrink-0 !py-1 !text-base " + (!q && kat === k ? "merah" : "")}>{k}</button>
