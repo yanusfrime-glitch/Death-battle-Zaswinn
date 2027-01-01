@@ -1,9 +1,10 @@
 import "./globals.css";
 import Menu from "./Menu";
 import Peringkat from "./Peringkat";
+import { Bangers, Comic_Neue } from "next/font/google";
 
-const display = ({className:"",variable:""});
-const body = ({className:"",variable:""});
+const display = Bangers({ subsets: ["latin"], weight: "400", variable: "--f-display" });
+const body = Comic_Neue({ subsets: ["latin"], weight: ["400", "700"], variable: "--f-body" });
 export const metadata = { title: "AI Death Battle Simulator" };
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
