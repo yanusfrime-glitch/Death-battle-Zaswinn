@@ -26,7 +26,7 @@ export default function Peringkat({ sandi = "", diam = false }) {
 
   return (
     <div className="space-y-2">
-      <p className="text-center text-sm font-bold">Top 10 bulan ini. 1 poin tiap hari kamu mampir.</p>
+      <p className="text-center text-sm font-bold">Top 10 bulan ini. Mampir = 1 poin per hari. Battle = 20 EXP, tiap 100 EXP = 1 poin (maks 10 battle per hari).</p>
       {info && <p role="alert" className="text-center text-sm font-bold text-red-700">{info}</p>}
       {!data && !info && <p role="status" className="animate-pulse p-4 text-center font-bold">Memuat papan...</p>}
       {data?.top.map((p, i) => (
@@ -39,6 +39,12 @@ export default function Peringkat({ sandi = "", diam = false }) {
       ))}
       {data && !data.top.length && <p className="p-4 text-center">Belum ada yang ikut. Jadi yang pertama!</p>}
       {data?.saya && <>
+        <div className="rounded-2xl border-[3px] border-black bg-white p-2">
+          <p className="text-xs font-bold">Misi battle: EXP {data.saya.exp ?? 0}/100</p>
+          <div role="progressbar" aria-valuenow={data.saya.exp ?? 0} aria-valuemin={0} aria-valuemax={100} className="mt-1 h-3 overflow-hidden rounded-full border-2 border-black">
+            <div className="h-full bg-red-600 transition-all duration-500" style={{ width: `${data.saya.exp ?? 0}%` }} />
+          </div>
+        </div>
         <p className="text-center text-sm font-bold">Kamu: {data.saya.nama}, {data.saya.poin} poin{data.saya.urut ? `, peringkat ${data.saya.urut}` : ""}</p>
         <button type="button" className="mx-auto block text-xs underline" onClick={() => window.confirm("Keluar dari papan? Poin bulan ini hilang.") && panggil({ aksi: "keluar" })}>Keluar dari papan</button>
       </>}

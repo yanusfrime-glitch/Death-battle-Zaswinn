@@ -1,6 +1,7 @@
 import "./globals.css";
 import Menu from "./Menu";
 import Peringkat from "./Peringkat";
+import Tema from "./Tema";
 import { Bangers, Comic_Neue } from "next/font/google";
 
 const display = Bangers({ subsets: ["latin"], weight: "400", variable: "--f-display" });
@@ -11,7 +12,7 @@ export const viewport = { width: "device-width", initialScale: 1, viewportFit: "
 export default function Layout({ children }) {
   return (
     <html lang="id" className={`${display.variable} ${body.variable}`}>
-      <body>{children}<script src="/tahunbaru.js" async /><Menu /><Peringkat diam /></body>
+      <body>{children}<script src="/tahunbaru.js" async /><Menu /><Peringkat diam /><Tema /></body>
     </html>
   );
 }

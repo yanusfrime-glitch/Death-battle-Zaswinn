@@ -809,7 +809,7 @@ function Arena() {
     const ac = new AbortController();
     batal.current = ac;
     try {
-      const res = await fetch("/api/battle", { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p1, p2, challenge }) });
+      const res = await fetch("/api/battle", { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p1, p2, challenge, saya: (() => { try { return localStorage.getItem("menu-saya"); } catch { return ""; } })() }) });
       const data = await res.json().catch(() => ({ error: "Server kelamaan atau error. Coba lagi." }));
       if (!res.ok) throw new Error(data.error);
       setResult(data); document.querySelector("main")?.scrollTo(0, 0);

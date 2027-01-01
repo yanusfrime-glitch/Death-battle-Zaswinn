@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ROSTER } from "./roster";
 import Peringkat from "./Peringkat";
+import { PilihTema } from "./Tema";
 
 const GAYA = `main header{position:relative;padding-left:4.5rem}
 .m-tombol{transition:scale .12s}
@@ -407,6 +408,7 @@ export default function Menu() {
           </>)}
 
           {tab === "atur" && (<>
+            <PilihTema />
             {[
               // tombol suara asli di halaman yang ditekan, supaya keduanya selalu sama
               ["🔊 Suara", !bisu, () => { document.querySelector('button[aria-label$="suara"]')?.click(); setBisu(baca("mute") === "1"); }],

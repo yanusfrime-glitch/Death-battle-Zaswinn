@@ -120,3 +120,7 @@ body::before { content: ""; position: fixed; inset: -20vh 0; z-index: -1; backgr
 @keyframes angka { 50% { translate: 0 -2px; } }
 .angka-goyang { animation: angka 2s ease-in-out infinite; }
 .ringan .goyang, .ringan .riak, .ringan .angka-goyang { animation: none; }
+
+/* tema malam: warna dibalik, foto dikembalikan */
+html.gelap { filter: invert(.9) hue-rotate(180deg); background: #fff; }
+html.gelap img, html.gelap video, html.gelap canvas { filter: invert(1) hue-rotate(180deg); }
