@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import Debat from "./Debat";
 
 const KATEGORI = {
-  Anime: ["Zeno", "Yhwach", "Truth (FMA)", "Simon the Digger", "Anti-Spiral", "Saitama", "Goku", "Vegeta", "Naruto Uzumaki", "Sasuke Uchiha", "Madara Uchiha", "Itachi Uchiha", "Monkey D. Luffy", "Roronoa Zoro", "Ichigo Kurosaki", "Sousuke Aizen", "Gojo Satoru", "Ryomen Sukuna", "Tanjiro Kamado", "Muzan Kibutsuji", "Levi Ackerman", "Eren Yeager", "Light Yagami", "Meliodas", "Asta", "Gon Freecss", "Killua Zoldyck", "Jotaro Kujo", "Dio Brando", "Boruto Uzumaki", "Kakashi Hatake", "Might Guy", "Pain", "Obito Uchiha", "Gohan", "Broly", "Frieza", "Sanji", "Portgas D. Ace", "Trafalgar Law", "Yuji Itadori", "Megumi Fushiguro", "Toji Fushiguro", "Zenitsu Agatsuma", "Yoriichi Tsugikuni", "Mikasa Ackerman", "Edward Elric", "Yusuke Urameshi", "Hisoka Morow", "Alucard", "Guts", "All Might", "Izuku Midoriya"],
-  "Novel/LN": ["Hajun", "Azathoth", "Yog-Sothoth", "Featherine Augustus Aurora", "Sung Jin-Woo", "Rimuru Tempest", "Anos Voldigoad", "Ainz Ooal Gown", "Kirito", "Subaru Natsuki", "Kazuma Satou", "Tatsuya Shiba", "Ayanokouji Kiyotaka", "Shinoa Hiiragi", "Asuna", "Accelerator", "Touma Kamijou", "Rudeus Greyrat", "Naofumi Iwatani", "Tanya Degurechaff", "Sora", "Diablo", "Veldora Tempest", "Albedo", "Shalltear Bloodfallen", "Emilia", "Megumin", "Yogiri Takatou"],
+  Anime: ["Giorno Giovanna", "Mikey", "Draken", "Shuji Hanma", "Zeno", "Yhwach", "Truth (FMA)", "Simon the Digger", "Anti-Spiral", "Saitama", "Goku", "Vegeta", "Naruto Uzumaki", "Sasuke Uchiha", "Madara Uchiha", "Itachi Uchiha", "Monkey D. Luffy", "Roronoa Zoro", "Ichigo Kurosaki", "Sousuke Aizen", "Gojo Satoru", "Ryomen Sukuna", "Tanjiro Kamado", "Muzan Kibutsuji", "Levi Ackerman", "Eren Yeager", "Light Yagami", "Meliodas", "Asta", "Gon Freecss", "Killua Zoldyck", "Jotaro Kujo", "Dio Brando", "Boruto Uzumaki", "Kakashi Hatake", "Might Guy", "Pain", "Obito Uchiha", "Gohan", "Broly", "Frieza", "Sanji", "Portgas D. Ace", "Trafalgar Law", "Yuji Itadori", "Megumi Fushiguro", "Toji Fushiguro", "Zenitsu Agatsuma", "Yoriichi Tsugikuni", "Mikasa Ackerman", "Edward Elric", "Yusuke Urameshi", "Hisoka Morow", "Alucard", "Guts", "All Might", "Izuku Midoriya"],
+  "Novel/LN": ["Issei Hyoudou", "Hajun", "Azathoth", "Yog-Sothoth", "Featherine Augustus Aurora", "Sung Jin-Woo", "Rimuru Tempest", "Anos Voldigoad", "Ainz Ooal Gown", "Kirito", "Subaru Natsuki", "Kazuma Satou", "Tatsuya Shiba", "Ayanokouji Kiyotaka", "Shinoa Hiiragi", "Asuna", "Accelerator", "Touma Kamijou", "Rudeus Greyrat", "Naofumi Iwatani", "Tanya Degurechaff", "Sora", "Diablo", "Veldora Tempest", "Albedo", "Shalltear Bloodfallen", "Emilia", "Megumin", "Yogiri Takatou"],
   Marvel: ["The One-Above-All", "Living Tribunal", "Beyonder", "Thanos", "Hulk", "Thor", "Iron Man", "Spider-Man", "Doctor Strange", "Wolverine", "Deadpool", "Captain America", "Scarlet Witch", "Magneto", "Galactus", "Silver Surfer", "Loki", "Venom", "Carnage", "Black Panther", "Doctor Doom", "Phoenix", "Ghost Rider", "Daredevil", "Punisher", "Vision", "Ultron", "Sentry", "Odin"],
   DC: ["Lucifer Morningstar", "The Presence", "Michael Demiurgos", "Great Evil Beast", "Superman", "Batman", "The Flash", "Wonder Woman", "Darkseid", "Green Lantern", "Shazam", "Aquaman", "Joker", "Doctor Manhattan", "Black Adam", "Martian Manhunter", "Cyborg", "Supergirl", "Doomsday", "Lex Luthor", "Zatanna", "John Constantine", "The Spectre", "Lobo", "Nightwing", "Reverse-Flash"],
   Komik: ["Invincible", "Omni-Man", "Spawn", "Hellboy"],
@@ -79,6 +79,11 @@ const SERI = {
   "Jotaro Kujo": ["JoJo no Kimyou na Bouken: Stardust Crusaders", "joutarou|jotaro"],
   "Ainz Ooal Gown": ["Overlord", "ainz|momonga"],
   Kirito: ["Sword Art Online", "kirito|kazuto"],
+  "Giorno Giovanna": ["JoJo no Kimyou na Bouken: Ougon no Kaze", "giorno"],
+  "Mikey": ["Tokyo Revengers", "manjir"],
+  "Draken": ["Tokyo Revengers", "ryuuguuji|ryuguji"],
+  "Shuji Hanma": ["Tokyo Revengers", "hanma"],
+  "Issei Hyoudou": ["High School DxD", "issei"],
   "Simon the Digger": ["Tengen Toppa Gurren Lagann", "^simon"],
   "Anti-Spiral": ["Tengen Toppa Gurren Lagann", "anti.?spiral"],
   Pain: ["Naruto: Shippuuden", "pain|nagato"],
@@ -300,6 +305,11 @@ function Roster({ aktif, onPilih }) {
 }
 
 const VERSI = {
+  "Giorno Giovanna": "Gold Experience|Gold Experience Requiem",
+  "Mikey": "Toman|Black Impulse|Bonten",
+  "Draken": "Toman|Dewasa",
+  "Shuji Hanma": "Valhalla|Tenjiku|Kanto Manji",
+  "Issei Hyoudou": "Balance Breaker|Cardinal Crimson Promotion|Dragon Deification",
   "Hajun": "Dai Rokuten Maou|Tersegel dalam mimpi",
   "Lucifer Morningstar": "Sandman|Seri Lucifer (Vertigo)|Pencipta semesta sendiri",
   "The Creator (WoD)": "Demon: The Fallen",
