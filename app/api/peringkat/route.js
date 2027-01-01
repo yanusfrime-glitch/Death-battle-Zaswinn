@@ -1,5 +1,6 @@
 import { Redis } from "@upstash/redis";
 import { createHash, timingSafeEqual } from "crypto";
+import { misiHariIni } from "../exp";
 
 const redis = new Redis({
   url: process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL,
@@ -77,7 +78,7 @@ export async function POST(req) {
     const namanya = await Promise.all(daftar.map(([pid]) => redis.hget(NAMA, pid)));
     const top = daftar.flatMap(([pid, poin], i) => (namanya[i] ? [{ nama: String(namanya[i]), poin, aku: pid === id, ...(admin && { id: pid }) }] : []));
     const saku = nama ? { nama: String(nama), poin: Number(skor) || 0, urut: urut == null ? null : urut + 1, exp: (Number(exp) || 0) % 100 } : null;
-    return Response.json({ top, saya: saku, admin });
+    return Response.json({ misi: misiHariIni(), top, saya: saku, admin });
   } catch (e) {
     console.error(e);
     return gagal("Server lagi sibuk. Coba lagi.", 502);
