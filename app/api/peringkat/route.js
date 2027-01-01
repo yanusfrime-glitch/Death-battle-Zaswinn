@@ -53,6 +53,7 @@ export async function POST(req) {
         await redis.hdel(PAKAI, String(lama).toLowerCase().replace(/[^a-z0-9]/g, ""));
         await redis.hdel(NAMA, target);
         await redis.zrem(POIN, target);
+        await redis.hdel(`rank:exp:${bulan}`, target);
         if (b.aksi === "hapus") await redis.sadd(BLOKIR, target);
       }
       if (target === id) nama = null;
@@ -65,16 +66,17 @@ export async function POST(req) {
     }
 
     // permintaan yang bersamaan digabung jadi satu perjalanan ke database
-    const [mentah, urut, skor] = await Promise.all([
+    const [mentah, urut, skor, exp] = await Promise.all([
       redis.zrange(POIN, 0, 9, { rev: true, withScores: true }),
       nama ? redis.zrevrank(POIN, id) : null,
       nama ? redis.zscore(POIN, id) : null,
+      nama ? redis.hget(`rank:exp:${bulan}`, id) : null,
     ]);
     const daftar = [];
     for (let i = 0; i < mentah.length; i += 2) daftar.push([String(mentah[i]), Number(mentah[i + 1])]);
     const namanya = await Promise.all(daftar.map(([pid]) => redis.hget(NAMA, pid)));
     const top = daftar.flatMap(([pid, poin], i) => (namanya[i] ? [{ nama: String(namanya[i]), poin, aku: pid === id, ...(admin && { id: pid }) }] : []));
-    const saku = nama ? { nama: String(nama), poin: Number(skor) || 0, urut: urut == null ? null : urut + 1 } : null;
+    const saku = nama ? { nama: String(nama), poin: Number(skor) || 0, urut: urut == null ? null : urut + 1, exp: (Number(exp) || 0) % 100 } : null;
     return Response.json({ top, saya: saku, admin });
   } catch (e) {
     console.error(e);
