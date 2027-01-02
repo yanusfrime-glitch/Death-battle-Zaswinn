@@ -2,7 +2,7 @@
 // versi: satu versi resmi. hax: kemampuan penting yang bisa membalik selisih tier.
 export const TIER = {
   "Goku": { versi: "", tier: "", hax: "", cek: false },
-  "Superman": { versi: "", tier: "", hax: "", cek: false },
+  "Superman": { versi: "Cosmic Armor", tier: "High 1-A", hax: "", cek: true },
   "Gojo Satoru": { versi: "", tier: "", hax: "", cek: false },
   "Naruto Uzumaki": { versi: "", tier: "", hax: "", cek: false },
   "Saitama": { versi: "", tier: "", hax: "", cek: false },
